@@ -280,6 +280,9 @@ Follow the `visual-aid` skill (`~/.claude/skills/visual-aid/SKILL.md`)
 with the review as the subject. That skill owns the look, the content
 rules, the data rules and the publish step. Do not restate them here.
 
+Name the Artifact `<ISSUE-ID> | <short title>`, for example
+`ABC-123 | Rotate the ingest key`. Put that name in the page's `<title>`.
+
 The `/tmp` file stays the source for the apply step. The page is how the
 user reads the review, so it explains from zero and does not copy the file
 one to one. The page has, in this order:

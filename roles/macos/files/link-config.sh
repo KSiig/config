@@ -77,7 +77,6 @@ ln -sfn "${skills}" "${HOME}/.claude/skills"
 copy_home "${HERE}/claude/settings.json" "${HOME}/.claude/settings.json"
 link "${HERE}/claude/statusline.sh" "${HOME}/.claude/statusline.sh"
 link "${HERE}/claude/statusline-command.sh" "${HOME}/.claude/statusline-command.sh"
-link "${HERE}/claude/RTK.md" "${HOME}/.claude/RTK.md"
 for rule in "${HERE}/claude/rules/"*; do
   link "${rule}" "${HOME}/.claude/rules/$(basename "${rule}")"
 done
@@ -90,7 +89,6 @@ for entry in "${HOME}/.claude/rules/"* "${HOME}/.claude/hooks/"*; do
     rm "${entry}"
   fi
 done
-link "${HERE}/claude/commands/cozempic.md" "${HOME}/.claude/commands/cozempic.md"
 link "${HERE}/claude/shared/preferred-docs-structure.md" \
   "${HOME}/.claude/shared/preferred-docs-structure.md"
 
@@ -104,6 +102,8 @@ if [ -d "${OVERLAY}" ]; then
   done
   [ -d "${OVERLAY}/agents/brands" ] && link "${OVERLAY}/agents/brands" "${HOME}/.agents/brands"
   [ -f "${OVERLAY}/zcustom.local" ] && link "${OVERLAY}/zcustom.local" "${HOME}/.zcustom.local"
+  [ -f "${OVERLAY}/attention/priorities.toml" ] && \
+    link "${OVERLAY}/attention/priorities.toml" "${HOME}/.config/attention/priorities.toml"
   # File by file: ~/voices also holds recordings that are not in the overlay.
   for voice in "${OVERLAY}/voices/"*; do
     [ -e "${voice}" ] && link "${voice}" "${HOME}/voices/$(basename "${voice}")"
@@ -126,10 +126,6 @@ fi
 mkdir -p "${HOME}/Library/LaunchAgents"
 uid=$(id -u)
 for plist in "${HERE}/launchagents/"*.plist; do
-  # The speech server runs on MLX, which needs Apple silicon.
-  if [ "$(basename "${plist}")" = "com.user.mlx-audio.plist" ] && [ "$(uname -m)" != "arm64" ]; then
-    continue
-  fi
   dest="${HOME}/Library/LaunchAgents/$(basename "${plist}")"
   copy_home "${plist}" "${dest}"
   launchctl bootout "gui/${uid}" "${dest}" 2>/dev/null || true

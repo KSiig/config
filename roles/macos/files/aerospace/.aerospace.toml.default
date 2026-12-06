@@ -15,7 +15,7 @@ default-root-container-orientation = 'horizontal'
 gaps.inner.horizontal = 8
 gaps.inner.vertical = 8
 gaps.outer.left = 8
-gaps.outer.top = 8
+gaps.outer.top = 0
 gaps.outer.right = 8
 gaps.outer.bottom = 8
 
@@ -62,6 +62,8 @@ gaps.outer.bottom = 8
     # Claude Code voice output, handled by Hammerspoon (hammerspoon/init.lua)
     v = ['exec-and-forget open -g hammerspoon://voice?cmd=hotkey', 'mode main']
     r = ['exec-and-forget open -g hammerspoon://voice?cmd=hotkey-repeat', 'mode main']
+    # agent-deck: switch to the highest-priority session waiting for you (local-bin/attention)
+    n = ['exec-and-forget ~/.local/bin/attention next', 'mode main']
     shift-l = 'mode layout'
     esc = 'mode main'
 

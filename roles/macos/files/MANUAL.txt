@@ -18,33 +18,9 @@ Not installed from Homebrew, do these by hand:
 
 Sign in again to 1Password, Docker, az, and the browser.
 
-Private overlay: clone the private repo before running the play, so its rules,
-aliases, brand files, voice sample and settings are linked too:
+Private overlay: clone the private repo and link it, so its rules, aliases,
+brand files, voice sample and settings are linked too:
 
+  gh auth login
   gh repo clone KSiig/config-private ~/config-private
-
-Intel Mac (MacPorts): Homebrew is skipped. The play installs the ports in
-Portfile.txt. Download these apps from their vendors:
-
-- 1Password
-- AeroSpace (release zip from github.com/nikitabobko/AeroSpace)
-- Docker Desktop
-- Figma
-- Ghostty
-- Hammerspoon
-- Karabiner-Elements
-- Linear
-- Maccy
-- Microsoft Edge
-- OBS
-- QDirStat
-- Shottr
-- Visual Studio Code
-
-Then pick the default versions of the versioned ports:
-
-  sudo port select --list helm
-  sudo port select --list terraform
-
-Voice output on Intel uses the system `say` voice: the speech server needs
-Apple silicon.
+  ~/config/roles/macos/files/link-config.sh

@@ -1,0 +1,172 @@
+#!/opt/homebrew/bin/python3
+"""Rank agent-deck sessions by a priority list and route attention to the top one.
+
+  attention          list sessions, waiting first, each group sorted by priority
+  attention next     switch to the highest-priority session that waits for you
+  attention show ID  switch to one session (used by the notification)
+  attention hook     Claude Code Stop hook: notify only when the session that just
+                     stopped ranks above the one you are looking at
+
+Priorities: ~/.config/attention/priorities.toml (override with ATTENTION_PRIORITIES).
+Areas are ordered, first is highest. A session joins an area when its title or path
+holds one of the area's issue IDs or match words.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+PRIORITIES = Path(os.environ.get("ATTENTION_PRIORITIES", Path.home() / ".config/attention/priorities.toml"))
+ISSUE = re.compile(r"\bvel[-_ ]?(\d+)", re.IGNORECASE)
+LOG = Path.home() / ".cache/attention/hook.log"
+# Launchers such as aerospace's exec-and-forget run with a minimal PATH.
+os.environ["PATH"] = f"{Path.home()}/.local/bin:/opt/homebrew/bin:{os.environ.get('PATH', '')}"
+
+
+def load_areas():
+    try:
+        data = tomllib.loads(PRIORITIES.read_text())
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        print(f"attention: cannot read {PRIORITIES}: {e}", file=sys.stderr)
+        return [], []
+    return data.get("area", []), data.get("out_of_bounds", [])
+
+
+def agent_deck(*args):
+    out = subprocess.run(["agent-deck", *args], capture_output=True, text=True, timeout=10)
+    return json.loads(out.stdout or "null")
+
+
+def matches(area, haystack, issue):
+    ids = {i.upper() for i in area.get("issues", [])}
+    if issue and issue in ids:
+        return True
+    return any(w.lower() in haystack for w in area.get("match", []))
+
+
+def rank(session, areas, out_of_bounds):
+    """Return (rank, label). Lower rank is higher priority."""
+    haystack = f"{session.get('title', '')} {session.get('path', '')}".lower()
+    found = ISSUE.search(haystack)
+    issue = f"VEL-{found.group(1)}" if found else None
+    for i, area in enumerate(areas):
+        if matches(area, haystack, issue):
+            return i, area["name"]
+    for area in out_of_bounds:
+        if matches(area, haystack, issue):
+            return len(areas) + 2, f"out of bounds: {area['name']}"
+    if issue:
+        return len(areas), f"{issue}, not in an area"
+    return len(areas) + 1, "no issue"
+
+
+def sessions():
+    return [s for s in agent_deck("list", "--json") or [] if not s.get("archived")]
+
+
+def focused_id():
+    """The session you looked at last."""
+    recent = agent_deck("session", "recent", "--json", "--limit", "1") or []
+    return recent[0]["id"] if recent else None
+
+
+# "waiting" means finished and not yet seen; "idle" means seen and parked.
+GROUPS = [("WAITING FOR YOU", {"waiting"}), ("IDLE", {"idle"}), ("RUNNING", {"running", "starting"})]
+
+
+def cmd_list():
+    areas, oob = load_areas()
+    all_sessions = sessions()
+    focus = focused_id()
+    shown = set()
+    for heading, states in GROUPS:
+        group = [s for s in all_sessions if s.get("status") in states]
+        if not group:
+            continue
+        print(heading)
+        for s in sorted(group, key=lambda s: (rank(s, areas, oob)[0], s.get("last_activity_at", ""))):
+            r, label = rank(s, areas, oob)
+            marker = "*" if s["id"] == focus else " "
+            print(f" {marker}{r + 1:>2}  {s['title'][:34]:<34} {label}")
+            shown.add(s["id"])
+        print()
+    rest = [s for s in all_sessions if s["id"] not in shown]
+    if rest:
+        print("OTHER: " + ", ".join(f"{s['title']} ({s.get('status')})" for s in rest))
+
+
+def cmd_next():
+    areas, oob = load_areas()
+    for _, states in GROUPS[:2]:
+        group = [s for s in sessions() if s.get("status") in states]
+        if group:
+            top = min(group, key=lambda s: rank(s, areas, oob)[0])
+            print(f"-> {top['title']} ({rank(top, areas, oob)[1]})")
+            return show(top["id"])
+    print("Nothing is waiting for you.")
+    if not sys.stdout.isatty():
+        subprocess.Popen(["terminal-notifier", "-title", "attention", "-message", "Nothing is waiting for you."],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def show(session_id):
+    """Attach in this terminal, or, from a hotkey or notification, tell the TUI in Ghostty."""
+    if sys.stdout.isatty():
+        os.execvp("agent-deck", ["agent-deck", "switch", session_id])
+    subprocess.run(["agent-deck", "session", "focus", "--attach", session_id], capture_output=True, timeout=10)
+    subprocess.run(["open", "-a", "Ghostty"], capture_output=True, timeout=10)
+
+
+def log(msg):
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    with LOG.open("a") as f:
+        f.write(msg + "\n")
+
+
+def cmd_hook():
+    me = os.environ.get("AGENTDECK_INSTANCE_ID")
+    if not me:
+        return
+    areas, oob = load_areas()
+    by_id = {s["id"]: s for s in sessions()}
+    focus = focused_id()
+    if me not in by_id or focus == me:
+        log(f"{me}: skip (focused)")
+        return
+    my_rank, my_label = rank(by_id[me], areas, oob)
+    focus_rank = rank(by_id[focus], areas, oob)[0] if focus in by_id else len(areas) + 2
+    log(f"{me}: rank {my_rank} vs focus {focus} rank {focus_rank}")
+    if my_rank >= focus_rank:
+        return
+    title = by_id[me]["title"]
+    # Detached: terminal-notifier stays alive until the notification is clicked.
+    subprocess.Popen([
+        "terminal-notifier",
+        "-title", "Higher priority is waiting",
+        "-subtitle", my_label,
+        "-message", f"{title} finished its turn",
+        "-group", f"attention-{me}",
+        "-sound", "Glass",
+        "-execute", f"{Path.home()}/.local/bin/attention show {me}",
+    ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "list"
+    if cmd == "hook":
+        sys.stdin.read()  # Stop hook payload; not needed
+        try:
+            cmd_hook()
+        except Exception as e:  # never break the session's Stop chain
+            log(f"error: {e!r}")
+        return
+    if cmd == "show" and len(sys.argv) > 2:
+        return show(sys.argv[2])
+    {"list": cmd_list, "next": cmd_next}.get(cmd, lambda: sys.exit(__doc__))()
+
+
+if __name__ == "__main__":
+    main()

@@ -9,6 +9,5 @@ macos_taps:
   - microsoft/mssql-release
   - mutagen-io/mutagen
   - nikitabobko/tap
-  - ruya-ai/cozempic
   - sympozium-ai/sympozium
   - tilt-dev/tap

@@ -134,8 +134,8 @@ def prompt_hook() -> int:
 
 
 def active_pane() -> "str | None":
-    tmux = shutil.which("tmux") or next(
-        (p for p in ("/opt/homebrew/bin/tmux", "/opt/local/bin/tmux") if os.path.exists(p)), "tmux"
+    tmux = shutil.which("tmux") or (
+        "/opt/homebrew/bin/tmux" if os.path.exists("/opt/homebrew/bin/tmux") else "tmux"
     )
     out = subprocess.run(
         [tmux, "list-clients", "-F", "#{client_activity} #{pane_id}"],

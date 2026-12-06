@@ -1,6 +1,11 @@
 # Kasper Siig's Config
 
-This repo contains everything needed to set up my terminal. Linux is the original target. The `macos-restore` branch also rebuilds the Mac.
+This repo sets up my terminal and my Mac. It runs in two modes:
+
+- **Full setup.** On an Apple silicon Mac it rebuilds the whole machine: Homebrew apps, CLIs, dotfiles, AeroSpace, Hammerspoon, Claude Code and agent skills. On Linux (including a Docker container) it sets up the full shell environment: zsh, tmux, Neovim, Node.js and Homebrew.
+- **zsh only.** Just oh-my-zsh, its plugins and the zsh dotfiles. Nothing else is installed or changed.
+
+Intel Macs are not supported.
 
 # Motivation
 
@@ -16,22 +21,65 @@ Here's a comprehensive list of the tools used in this project, and why they're u
 - Molecule - Used to test the various roles
 - Docker - Used as a driver for Molecule
 
-# macOS restore (`macos-restore`)
+# Usage
 
-The curl install script below clones `main`. That branch does not contain this restore. On a fresh Mac:
+Both modes start with the same script. It installs Ansible (with Homebrew on a Mac, with pipx on Linux), clones this repo to `~/config` and runs `playbook.yml`.
+
+## Mode 1: set up an entire Mac
+
+On a fresh Apple silicon Mac:
+
+1. Run the full play:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/KSiig/config/main/install.sh | bash
+   ```
+
+   Or, with the repo already cloned:
+
+   ```bash
+   cd ~/config
+   ansible-playbook playbook.yml
+   ```
+
+2. If you have access to the private overlay (see [Private overlay](#private-overlay)), sign in to GitHub, clone it and link it. `gh` is installed by step 1.
+
+   ```bash
+   gh auth login
+   gh repo clone KSiig/config-private ~/config-private
+   ~/config/roles/macos/files/link-config.sh
+   ```
+
+3. Work through the manual steps the play printed at the end (`roles/macos/files/MANUAL.txt`), and put back the files listed under [Not in git](#not-in-git).
+
+On Linux the same command sets up the full shell environment instead. The macOS steps skip themselves there.
+
+## Mode 2: set up only the zsh config
+
+On a Mac or on Linux, including a Docker container:
 
 ```bash
-brew install ansible git
-git clone -b macos-restore https://github.com/KSiig/config ~/config
-cd ~/config
-ansible-playbook playbook.yml
+curl -fsSL https://raw.githubusercontent.com/KSiig/config/main/install.sh | bash -s -- zsh
 ```
+
+Or, with the repo already cloned:
+
+```bash
+cd ~/config
+ansible-playbook -K playbook.yml --tags zsh
+```
+
+This runs only the `zsh` role. It installs zsh on Debian or Ubuntu and makes it the login shell, clones oh-my-zsh and its plugins, and links the dotfiles from `roles/zsh/files` into your home folder. Existing files with the same names are replaced by links. `-K` asks for your sudo password, which the Debian steps need; on a Mac you can leave it out.
+
+# What the full Mac setup does
 
 `ansible-playbook` will ask for a password for some casks. `openai-whisper` pulls PyTorch, so the Homebrew step takes a while. At the end the play prints `roles/macos/files/MANUAL.txt`.
 
 The role installs the Homebrew bundle, CLIs that are not in Homebrew (npm globals, pipx, uv, rustup, Plannotator, cc-clip, Swiftly), dotfiles, agent skills, VS Code extensions, and LaunchAgents.
 
 Left out on purpose: WiFiMan, BlueStacks, Autodesk Fusion, Parsec, Raspberry Pi Imager, Google Drive, MiniMax Code, WireGuard.
+
+## Not in git
 
 This repo is public. These are not in git. Put them back before relying on the machine:
 
@@ -43,7 +91,7 @@ This repo is public. These are not in git. Put them back before relying on the m
 - Grok login (`~/.grok/auth.json` and `mcp_credentials.json` are not in git)
 - In `~/.creds`, export `TAILNET_MAGICDNS_SUFFIX` and `TAILSCALE_WORKBOX_IPV4`. The values were removed from `~/.zcustom` and are not stored here. Copy them off the old Mac before wiping.
 
-Not installed from Homebrew:
+## Not installed from Homebrew
 
 - Xcode, from the App Store (`xcodes` and `mas` are installed)
 - Amphetamine, from the App Store
@@ -53,10 +101,6 @@ Not installed from Homebrew:
 
 Sign in again to 1Password, Docker, az, and the browser.
 
-## Intel Macs
-
-Homebrew no longer supports Intel Macs, so on `x86_64` the play uses MacPorts instead. Install MacPorts first. `install.sh` then installs Ansible with pipx, and the `macos` role installs the ports in `roles/macos/files/Portfile.txt`. Apps have no ports: `MANUAL.txt` lists the downloads.
-
 ## Private overlay
 
 A few files cannot live in a public repo: work-specific rules and aliases, brand files for the `visual-aid` skill, the voice sample for the speech hook, and extra Claude Code settings. They live in a private repo cloned to `~/config-private`. `link-config.sh` links them when that folder exists and skips them when it does not, so this repo works on its own.
@@ -64,26 +108,6 @@ A few files cannot live in a public repo: work-specific rules and aliases, brand
 ## Agent skills
 
 `~/.agents/skills` is a normal folder. `link-config.sh` links each skill from `roles/macos/files/agents-skills` into it, so skills installed by other tools stay out of git. `~/.claude/skills` points at the same folder.
-
-# Installation
-
-## Install Script
-
-You can install using the script found in the root of this project.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/KSiig/config/main/install.sh | bash
-```
-
-## Manual Install
-
-First you need to install Ansible on your machine. This will depend on your OS. Once Ansible is installed, you can run the following.
-
-```bash
-git clone https://github.com/KSiig/config
-cd config
-ansible-playbook -K playbook.yml
-```
 
 # Testing
 

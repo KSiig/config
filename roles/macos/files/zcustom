@@ -9,8 +9,6 @@ wzone() { eval "$(fc -ln -1) -L topology.kubernetes.io/zone" }
 export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
 export PATH="$PATH:$HOME/.dotnet/tools"
 
-# pyenv from its git installer (Intel Macs on MacPorts) lives in ~/.pyenv
-[[ -d $HOME/.pyenv/bin ]] && export PATH="$HOME/.pyenv/bin:$PATH"
 if command -v pyenv &>/dev/null; then
   eval "$(pyenv init -)"
   if command -v pyenv-virtualenv-init &>/dev/null; then eval "$(pyenv virtualenv-init -)"; fi

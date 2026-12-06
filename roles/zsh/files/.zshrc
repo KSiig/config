@@ -67,10 +67,11 @@ plugins=(
   git
   alias-tips
   vi-mode
-  tmux
   helm
   zsh-syntax-highlighting
 )
+# The tmux plugin errors on every shell where tmux is missing (zsh-only setups).
+(( $+commands[tmux] )) && plugins+=(tmux)
 
 source $ZSH/oh-my-zsh.sh
 
@@ -107,11 +108,9 @@ if [[ -a $HOME/.bash_aliases ]]; then . $HOME/.bash_aliases; fi
 if [[ -a $HOME/.zcustom ]]; then . $HOME/.zcustom; fi
 if [[ -a $HOME/.kubectl_aliases ]]; then . $HOME/.kubectl_aliases; fi
 
-# Homebrew (Apple Silicon at /opt/homebrew, Intel at /usr/local)
+# Homebrew on Apple silicon
 if [[ -x /opt/homebrew/bin/brew ]]; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [[ -x /usr/local/bin/brew ]]; then
-  eval "$(/usr/local/bin/brew shellenv)"
 fi
 
 export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"

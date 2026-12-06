@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Claude Code Stop hook: speak the last assistant message via a local mlx-audio server.
 
-Falls back to macOS `say` where that server cannot run (Intel Macs) or the
-voice sample is missing.
+Falls back to macOS `say` when the voice sample is missing.
 """
 import array
 import json
 import os
-import platform
 import queue
 import re
 import shutil
@@ -35,17 +33,17 @@ CHUNK_CHARS = 250
 # The server returns raw 16-bit mono PCM at the model's sample rate.
 SAMPLE_RATE = "24000"
 # atempo changes tempo but keeps the pitch.
-PLAYBACK_RATE = "1.375"
+PLAYBACK_RATE = "1.5125"
 MUTE_FILE = os.path.expanduser("~/.claude/.mute")
 VOICE_DIR = os.path.expanduser("~/.claude/voice")
 # One line per chunk (text length, audio length, error), to diagnose cut-offs.
 LOG_FILE = os.path.join(VOICE_DIR, "speak.log")
-# Hammerspoon runs this with a minimal PATH that lacks Homebrew and MacPorts.
-FFPLAY = shutil.which("ffplay") or next(
-    (p for p in ("/opt/homebrew/bin/ffplay", "/opt/local/bin/ffplay") if os.path.exists(p)), "ffplay"
+# Hammerspoon runs this with a minimal PATH that lacks Homebrew.
+FFPLAY = shutil.which("ffplay") or (
+    "/opt/homebrew/bin/ffplay" if os.path.exists("/opt/homebrew/bin/ffplay") else "ffplay"
 )
-# MLX only runs on Apple silicon; elsewhere, or without the voice sample, use `say`.
-USE_SAY = platform.machine() != "arm64" or not os.path.exists(REF_AUDIO)
+# Without the voice sample, use `say`.
+USE_SAY = not os.path.exists(REF_AUDIO)
 
 
 def clean(text: str) -> str:

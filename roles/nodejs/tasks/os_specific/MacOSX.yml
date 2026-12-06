@@ -5,11 +5,3 @@
       - node
       - yarn
     state: present
-  when: not use_macports
-
-- name: Install Node.js via MacPorts
-  community.general.macports:
-    name: nodejs24
-    state: present
-  become: true
-  when: use_macports

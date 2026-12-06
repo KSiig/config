@@ -10,14 +10,12 @@
     name: "git"
     state: present
   become: "{{ ansible_os_family != 'Darwin' }}"
-  when: not use_macports
 
 - name: Install Tmux
   package:
     name: "{{ tmux_name }}"
     state: present
   become: "{{ ansible_os_family != 'Darwin' }}"
-  when: not use_macports
 
 - name: Check if folder exists
   stat:

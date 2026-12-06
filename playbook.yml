@@ -1,13 +1,11 @@
 
 - hosts: local
-  vars:
-    # Intel Macs use MacPorts: Homebrew no longer supports them.
-    use_macports: "{{ ansible_os_family == 'Darwin' and ansible_architecture == 'x86_64' }}"
   roles:
     - basic
     - neovim
     - tmux
-    - zsh
+    # `--tags zsh` runs only this role: oh-my-zsh, its plugins and the dotfiles.
+    - { role: zsh, tags: [zsh] }
     - nodejs
     - brew
     - claude

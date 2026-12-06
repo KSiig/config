@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
 # Tools outside the package manager. Failures are printed and collected;
-# brew bundle (Apple silicon) or port install (Intel) already ran.
+# brew bundle already ran.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-export PATH="/opt/homebrew/bin:/opt/local/bin:/usr/local/bin:${HOME}/.pyenv/bin:${HOME}/.cargo/bin:${HOME}/.local/bin:${PATH}"
-# Release assets are named per CPU: arm64 on Apple silicon, amd64 on Intel.
-case "$(uname -m)" in
-  arm64) arch=arm64 ;;
-  *) arch=amd64 ;;
-esac
+export PATH="/opt/homebrew/bin:${HOME}/.cargo/bin:${HOME}/.local/bin:${PATH}"
 mkdir -p "${HOME}/.local/bin" "${HOME}/Code"
 warnings=()
 
@@ -35,12 +30,7 @@ fi
 [ -f "${HOME}/.cargo/env" ] && . "${HOME}/.cargo/env"
 rustup default stable || note "rustup default stable failed"
 
-# MacPorts has no pyenv port, so Intel Macs get it from its git repository.
-if ! command -v pyenv >/dev/null 2>&1 && [ ! -d "${HOME}/.pyenv" ]; then
-  git clone --depth 1 https://github.com/pyenv/pyenv.git "${HOME}/.pyenv" \
-    || note "pyenv clone failed"
-fi
-if ! command -v pyenv >/dev/null 2>&1 || ! pyenv versions --bare | grep -qx '3.12.0'; then
+if ! pyenv versions --bare | grep -qx '3.12.0'; then
   pyenv install -s 3.12.0 || note "pyenv install 3.12.0 failed"
 fi
 
@@ -52,7 +42,7 @@ fi
 if ! command -v cc-clip >/dev/null 2>&1; then
   tmp=$(mktemp -d)
   if curl -fsSL -o "${tmp}/cc-clip.tgz" \
-    https://github.com/ShunmeiCho/cc-clip/releases/latest/download/cc-clip_0.13.1_darwin_${arch}.tar.gz \
+    https://github.com/ShunmeiCho/cc-clip/releases/latest/download/cc-clip_0.13.1_darwin_arm64.tar.gz \
     && tar -xzf "${tmp}/cc-clip.tgz" -C "${tmp}" \
     && install -m 755 "${tmp}/cc-clip" "${HOME}/.local/bin/cc-clip"
   then
@@ -63,25 +53,8 @@ if ! command -v cc-clip >/dev/null 2>&1; then
   rm -rf "${tmp}"
 fi
 
-# Homebrew taps cover cymbal on Apple silicon; MacPorts has no port for it.
-if ! command -v cymbal >/dev/null 2>&1; then
-  case "${arch}" in amd64) cymbal_arch=x86_64 ;; *) cymbal_arch=arm64 ;; esac
-  tmp=$(mktemp -d)
-  if curl -fsSL -o "${tmp}/cymbal.tgz" \
-    "https://github.com/1broseidon/cymbal/releases/download/v0.18.0/cymbal_v0.18.0_darwin_${cymbal_arch}.tar.gz" \
-    && tar -xzf "${tmp}/cymbal.tgz" -C "${tmp}" \
-    && install -m 755 "${tmp}/cymbal" "${HOME}/.local/bin/cymbal"
-  then
-    :
-  else
-    note "cymbal download failed (asset name is pinned to 0.18.0)"
-  fi
-  rm -rf "${tmp}"
-fi
-
-# Speech server for the Claude Code voice hook (claude/hooks/speak.py). MLX
-# needs Apple silicon; Intel Macs speak with the system `say` instead.
-if [ "${arch}" = arm64 ] && [ ! -x "${HOME}/.tts-env/bin/mlx_audio.server" ]; then
+# Speech server for the Claude Code voice hook (claude/hooks/speak.py).
+if [ ! -x "${HOME}/.tts-env/bin/mlx_audio.server" ]; then
   if uv venv --python 3.12 "${HOME}/.tts-env" \
     && uv pip install --python "${HOME}/.tts-env/bin/python" \
       "mlx-audio==0.6.7" fastapi uvicorn python-multipart

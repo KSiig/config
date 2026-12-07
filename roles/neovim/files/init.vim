@@ -8,7 +8,7 @@ Plug 'ternjs/tern_for_vim'
 Plug 'scrooloose/nerdtree', { 'on':  'NERDTreeToggle' }
 
 " Provides Syntax Highlighting
-Plug 'ksiig/vim-polyglot'
+Plug 'sheerun/vim-polyglot'
 
 " Powerline at Bottom
 Plug 'vim-airline/vim-airline'

@@ -60,6 +60,14 @@
     path: "{{ agent_deck_dest }}/agent-deck"
   register: agent_deck_bin
 
+- name: Install GNU tar for Ansible archive extraction on macOS
+  community.general.homebrew:
+    name: gnu-tar
+    state: present
+  when:
+    - ansible_facts.os_family == 'Darwin'
+    - not agent_deck_bin.stat.exists
+
 - name: Install agent-deck from its release build
   unarchive:
     src: "{{ agent_deck_url }}"

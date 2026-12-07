@@ -8,6 +8,12 @@ This repo is public, so a few things are not in git. Put them back before you re
 - grok login       (~/.grok/auth.json and mcp_credentials.json are not in git)
 - In ~/.creds, export TAILNET_MAGICDNS_SUFFIX and TAILSCALE_WORKBOX_IPV4
 
+Finish the Homebrew casks that can require an administrator password by running
+these from the config repo in your terminal:
+
+  bash scripts/install-sudo-casks.sh
+  bash scripts/install-remaining-sudo-casks.sh
+
 Not installed from Homebrew, do these by hand:
 
 - Xcode, from the App Store (xcodes and mas are installed)

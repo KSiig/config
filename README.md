@@ -73,7 +73,7 @@ This runs only the `zsh` role. It installs zsh on Debian or Ubuntu and makes it 
 
 # What the full Mac setup does
 
-`ansible-playbook` will ask for a password for some casks. `openai-whisper` pulls PyTorch, so the Homebrew step takes a while. At the end the play prints `roles/macos/files/MANUAL.txt`.
+Ansible installs the Homebrew bundle without a terminal, so it leaves casks that can prompt for an administrator password to you. After the play, use `scripts/install-sudo-casks.sh` and `scripts/install-remaining-sudo-casks.sh` from your terminal to finish installing them. `openai-whisper` pulls PyTorch, so the Homebrew step takes a while. At the end the play prints `roles/macos/files/MANUAL.txt`.
 
 The role installs the Homebrew bundle, CLIs that are not in Homebrew (npm globals, pipx, uv, rustup, Plannotator, cc-clip, Swiftly), dotfiles, agent skills, VS Code extensions, and LaunchAgents.
 

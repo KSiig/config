@@ -11,3 +11,11 @@ macos_taps:
   - nikitabobko/tap
   - sympozium-ai/sympozium
   - tilt-dev/tap
+
+# Ansible's command task has no terminal for Homebrew's sudo prompts.
+macos_interactive_casks:
+  - adobe-acrobat-reader
+  - docker-desktop
+  - dotnet-sdk
+  - karabiner-elements
+  - teamviewer

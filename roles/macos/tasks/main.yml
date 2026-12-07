@@ -15,19 +15,34 @@
 
 - name: Install Homebrew bundle
   ansible.builtin.command:
-    cmd: brew bundle --file {{ role_path }}/files/Brewfile
+    argv:
+      - brew
+      - bundle
+      - --no-upgrade
+      - --file
+      - "{{ role_path }}/files/Brewfile"
   environment:
     HOMEBREW_ACCEPT_EULA: "Y"
     HOMEBREW_NO_AUTO_UPDATE: "1"
     HOMEBREW_NO_ENV_HINTS: "1"
+    HOMEBREW_BUNDLE_CASK_SKIP: >-
+      {{ (macos_interactive_casks + lookup('ansible.builtin.env', 'HOMEBREW_BUNDLE_CASK_SKIP').split()) | unique | join(' ') }}
   when: ansible_os_family == "Darwin"
 
 - name: Install tools that are not in Homebrew
   ansible.builtin.command:
-    cmd: bash {{ role_path }}/files/install-extras.sh
+    argv: [bash, "{{ role_path }}/files/install-extras.sh"]
   when: ansible_os_family == "Darwin"
 
 - name: Link restored config into the home directory
   ansible.builtin.command:
-    cmd: bash {{ role_path }}/files/link-config.sh
+    argv: [bash, "{{ role_path }}/files/link-config.sh"]
+  register: macos_link_config
   when: ansible_os_family == "Darwin"
+
+- name: Show manual macOS setup steps
+  ansible.builtin.debug:
+    msg: "{{ macos_link_config.stdout_lines }}"
+  when:
+    - ansible_os_family == "Darwin"
+    - not ansible_check_mode

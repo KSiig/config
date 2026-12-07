@@ -35,5 +35,5 @@
     mode: "{{ neovim_plug_mode }}"
 
 - name: Install plugins
-  command: nvim -c PlugInstall -c q -c q
+  command: nvim --headless -c 'PlugInstall --sync' -c qa
   changed_when: false

@@ -1,7 +1,8 @@
 ---
 name: review-issue
 description: >
-  Review an issue for implement-issue readiness. A root with
+  Review an issue for implement-issue readiness. A story gets every root
+  under it reviewed, one tab per root. A root with
   sub-issues gets the root review: the root description (the plan), every
   sub-issue, comments, blocker relations, cross-referenced siblings and the
   parent story's acceptance criteria. An issue with no sub-issues (a
@@ -11,7 +12,8 @@ description: >
   implement-issue. Writes
   that report to /tmp as actions then context, checks it with STE100 when
   that skill is installed, publishes it as an Artifact with the visual-aid skill, and ends with a
-  list of questions for the user. Does
+  list of questions for the user. The page opens with a sketch of what the
+  issue creates. Does
   not implement product work. Use when the user asks to review an issue or
   a root, prepare one for implement-issue, check if it is ready, or runs
   /review-issue.
@@ -41,7 +43,7 @@ done.
 /review-issue <ISSUE-ID | Linear issue URL>
 ```
 
-The argument is the issue: a root, a standalone issue, or a sub-issue. If none is given, ask. Do not pick a root
+The argument is the issue: a story, a root, a standalone issue, or a sub-issue. If none is given, ask. Do not pick a root
 from history or search for "the current one".
 
 Use the claude.ai Linear connector for every Linear read and write.
@@ -85,6 +87,14 @@ Fetch the issue first. Pick the mode the same way `implement-issue` does
   instead of "Per-sub-issue checklist" and the root table. "Ready",
   "Questions", "Evidence", "Report" and "Apply" still apply, read with
   "the issue" for "the root".
+- **Story mode** — the issue is a user story (ways-of-working `SKILL.md`).
+  Review each root under it on its own, in root mode or leaf mode as its
+  sub-issues decide, and write one report per root. Also check the story
+  itself: its acceptance criteria meet ways-of-working `LINEAR.md`
+  "Acceptance criteria", every repo it touches has a root, and every root
+  serves a criterion. A story with no roots yet is not ready: say so, and
+  suggest `/plan-story` for it. Questions are numbered across the whole
+  story, so the user can answer "question 4" once.
 
 ## Ready
 
@@ -204,7 +214,9 @@ And for the root:
 ## Report
 
 Write the review to `/tmp/<issue-id>-review.md`, with the issue ID in
-lower case. That file is the review. The reader has not
+lower case. That file is the review. In story mode, write one file per root
+(`/tmp/<root-id>-review.md`) and a short `/tmp/<story-id>-review.md` with the
+story-level findings and every question, numbered across the story. The reader has not
 seen the chat or the implementation. Put every fact needed to judge or
 apply an action in that action's context.
 
@@ -282,11 +294,31 @@ rules, the data rules and the publish step. Do not restate them here.
 
 Name the Artifact `<ISSUE-ID> | <short title>`, for example
 `ABC-123 | Rotate the ingest key`. Put that name in the page's `<title>`.
+In story mode, use the story's ID and title.
+
+**Sketch first.** The page, and in story mode every root tab, opens with a
+sketch of what the issue creates when it is done, before the verdict.
+Follow `plan-story` (`~/.claude/skills/plan-story/SKILL.md`), "Story tab",
+item 1, for what the sketch is and how to check it against the plan; do not
+restate it here. For a root, draw what that root creates in its repo, and
+mark which sub-issue creates which part.
+
+**Story mode is a tabbed page.** Use the tab bar and the graph from
+`plan-story` ("Tabs", "The graph", and its `assets/graph.js`):
+
+- An Overview tab first: a sketch of what the whole story creates, the
+  verdict for the story (ready when every root is ready), the story-level
+  findings, the story's graph (story, roots, sub-issues and blocker
+  relations, proposed sub-issues dashed), and the story's questions.
+- Then one tab per root, in the order the roots can start. Each root tab is
+  the page described below, for that root.
+
 
 The `/tmp` file stays the source for the apply step. The page is how the
 user reads the review, so it explains from zero and does not copy the file
-one to one. The page has, in this order:
+one to one. The page (or each root tab) has, in this order:
 
+0. The sketch (above).
 1. The verdict: ready or not for `implement-issue`, and what the user must
    do.
 2. How the thing under review works, in plain steps, with the problem
@@ -305,7 +337,8 @@ Leave out the exact replacement text for Linear. That text stays in the
 
 The chat reply is:
 
-1. The Artifact link, the `/tmp` file path and the verdict sentence.
+1. The Artifact link, the `/tmp` file path (in story mode, all of them) and
+   the verdict sentence (in story mode, one per root).
 2. One line per section of the page, the data sources and time range, and
    each claim you dropped or corrected while checking.
 3. The numbered questions from `## Questions.`, in full, so the user can

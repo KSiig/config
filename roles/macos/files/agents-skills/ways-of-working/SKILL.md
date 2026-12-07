@@ -5,10 +5,8 @@ description: How delivery work is structured by default: the Linear hierarchy (o
 
 # Ways of working
 
-## Override
-
-A repo's own `*-ways-of-working` skill overrides this one. If the repo you work in has one, load
-it and stop reading here. This file is the default for repos without one.
+This is the generic default. A repo's own `*-ways-of-working` skill wins where one exists: load
+it and stop reading here.
 
 This file holds the structure of the work. A repo's own skills and rules hold its code
 conventions.
@@ -18,12 +16,14 @@ conventions.
 | You are about to | Read |
 |---|---|
 | Create or update a Linear issue, plan a root into sub-issues, set a lane label | [LINEAR.md](LINEAR.md) |
-| Name a branch, pick a PR base, open or merge a PR, hotfix | [BRANCHING.md](BRANCHING.md) |
+| Name a branch, pick a PR base, open or merge a PR, hotfix, release | [BRANCHING.md](BRANCHING.md) |
+| Agree or consume an FE/BE contract, work a story that spans repos | [CROSS-TEAM.md](CROSS-TEAM.md) |
 
 ## The levels
 
 | Level | Answers | Created by | Git artifact |
 |---|---|---|---|
+| Initiative (optional) | Which outcome, and in which order the projects land | A human | none |
 | Project (optional) | One deliverable a user can use, and what it excludes | A human | `project/<slug>`, if the project wants one |
 | User story | What the end user can do, see, or expect | The human owner, or an agent they run | none |
 | Root | One person's scope for the story in one repo | The human owner, or an agent they run | `<author>/<issue-id>-<slug>` |
@@ -34,8 +34,10 @@ Standalone work needs no project and no story. It goes straight to `main`.
 
 A **spike** is one timeboxed decision, a sub-issue of the story beside its roots.
 
-A repo-specific skill may add cross-team contracts between roots in different repos. This file
-has none.
+A **contract** is a living document on the story that the frontend and backend both revise. It is
+not an issue: no state, no branch. See [CROSS-TEAM.md](CROSS-TEAM.md).
+
+**Milestones** are checkpoints inside a project, with no branch and no acceptance.
 
 ## The ownership rule
 
@@ -44,7 +46,8 @@ Every item in Linear has one named human owner, whatever tool wrote it.
 - Agents create issues only: user stories, roots under a story, sub-issues under a root (from a
   plan the root's owner approved), and standalone issues. Never a project, milestone or
   initiative. A story you create carries its acceptance criteria.
-- Lane labels belong to the human owner. Never set one.
+- Initiatives, projects, milestones and lane labels belong to their human owners. Never create
+  or set one.
 - A story is never a root. A story has one root per repo it touches.
 - Propose anything you may not create **in a comment** on the item, for its owner to act on.
 - Whatever you write belongs to the human who ran you, in Linear and in code.
@@ -70,6 +73,16 @@ in its PR title ([BRANCHING.md](BRANCHING.md) "PR shape").
 
 ## Feature flags
 
-Unfinished work that reaches `main` goes behind a feature flag. That includes project work that
-lands ahead of its project, and any project released dark. Standalone work (a bug fix, a hotfix,
+On the frontend, a project's work is built behind a feature flag by default. Unfinished work that
+reaches `main` is flagged on every repo. That includes a contract implementation that lands ahead
+of its project, and any project released dark. Standalone work (a bug fix, a hotfix,
 a one-off change) ships unflagged unless the owner asks for a flag.
+
+## When sources disagree
+
+- A story is an issue like any other. An engineer, or an agent they run, creates it with its
+  acceptance criteria, with no product owner in the loop.
+- A repo's own skills outrank this file on code, never on structure. How to write the change is
+  the repo's skills; where its issue, branch and PR go is here.
+- Attribution rules differ by repo. Follow the repo's own rule on commit trailers and PR footers,
+  and ask before changing it.

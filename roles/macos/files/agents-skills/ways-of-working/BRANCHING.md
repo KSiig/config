@@ -16,8 +16,9 @@ project, root, sub-issue.
 | Root in a project | `<author>/<issue-id>-<slug>` | the project branch | the project branch | squash | days |
 | Standalone root or issue, spike, hotfix | `<author>/<issue-id>-<slug>` | `main` | `main` | squash | days |
 | Sub-issue | a commit on the root branch, or `<author>/<issue-id>-<slug>` | the root tip | the root branch | squash | hours to a day |
+| Hotfix when `main` is not releasable | `release/x.y` | tag `vx.y.0` | forward-merged to `main` | merge commit | until forward-merged |
 
-User stories get no branch.
+Initiatives, milestones, user stories and contracts get no branch.
 
 ## Sub-issue work
 
@@ -89,11 +90,25 @@ a human approves, never unattended.
 Leave release-tooling files (such as `CHANGELOG.md` and a release manifest) alone on a project
 branch. The tooling owns them on `main`, and an edit conflicts on every back-merge.
 
+## Releases
+
+If the repo uses release tooling, it watches `main` only. A push to `main` deploys to a test
+environment. Merging the release PR tags the version, and the tag deploys to production, ideally
+behind a manual approval. Merge the release PR right after a project lands, so the tag is the
+project. Otherwise release at least once per cycle.
+
 ## Hotfix
 
+Default, from `main`:
+
 1. Branch from `main`, `fix(...)` title, squash into `main`.
-2. Release it the way the repo releases.
+2. Run `git log v<last>..main`. If everything there can ship, release it the way the repo
+   releases.
 3. Merge `main` into every open project branch the same day.
+
+Only when step 2 fails, go from the tag: cut `release/x.y` from `vx.y.0`, fix on it, release a
+patch version from there, then forward-merge into `main` with a merge commit and delete the
+branch.
 
 Broken `main`: revert first, fix forward second. Anyone may revert.
 

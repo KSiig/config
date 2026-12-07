@@ -4,7 +4,7 @@ What you may create, how a root becomes sub-issues, and the Done bar at each lev
 Vocabulary and the ownership rule are in [SKILL.md](SKILL.md).
 
 All Linear operations go through the claude.ai Linear connector (`save_issue`, `get_issue`,
-`list_issues`, `save_comment`). Use the workspace and team the repo names. Without one, the default workspace is `siig`; ask which team if it is unclear.
+`list_issues`, `save_comment`). Use the workspace and team the repo names. If it is unclear, ask which team.
 Handed an `<ISSUE-ID>`? Re-read the issue and work from it, not from the chat summary. If the
 repo has a `linear` skill, it holds the tool map, the defaults and the per-operation patterns.
 
@@ -17,6 +17,7 @@ repo has a `linear` skill, it holds the tool map, the defaults and the per-opera
 | Sub-issue under a root | Create it, from a plan its owner approved | The root's owner |
 | Standalone issue: a bug or the like, with no parent | Create it | The human who ran you |
 | Root description (the plan) | Write and revise it | The root's owner |
+| Contract document | Draft and revise it | The people on both sides |
 | Spike research, option comparison | Write it as a comment | The spike's owner |
 | Acceptance criteria on a user story | Write them on the story | The story's owner |
 | Everything else | Propose in a comment | Its owner |
@@ -83,7 +84,8 @@ owners.
 |---|---|
 | Sub-issue | Its change is on the root branch, by commit or merged sub-PR |
 | Spike | A decision comment: what we learned, what we do, follow-up issues created or explicitly none |
-| Root | Merged into its parent branch, testable there or behind a flag |
+| Contract | Never Done. It is a living document, current when it describes what both sides built and is linked on the story |
+| Root | Merged into its parent branch, testable there or behind a flag, contract current and linked on the PR |
 | Standalone issue | Merged into `main` |
 | Story | All roots Done, criteria verified on the integrated parent branch |
 | Project | On `main`, released, docs and release notes written |

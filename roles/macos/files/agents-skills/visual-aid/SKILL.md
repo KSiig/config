@@ -75,14 +75,26 @@ The user's most common correction is a recommendation that does not say clearly 
 
 ### Questions and decisions for the user
 
-Comments on the page are the main way the user answers questions and gives feedback, and short one-line answers work well. Design for that:
+The user reads the page top to bottom and comments as they go. Questions collected at the end get asked after they have already answered them in a comment further up. So questions sit where they come up, and the user answers them with a click, not a comment:
 
-- **One question or decision per item**, under a heading such as "Open questions" or "Decisions before the work starts". Each item stands alone: the question, the options with your recommendation marked, and what changes depending on the answer. The user then answers in a comment on that item ("Several", "Should be area").
-- Keep the same questions at the end of the chat reply.
+- **Ask each question in the section that raises it**, right after the content the user needs to answer it. Never collect questions in an end section such as "Open questions". A question that depends on several sections goes after the last of them.
+- **Do not ask what is already answered.** Before publishing, check the conversation, the page's comment threads and the stored answers (below). A question already settled is not asked again; the page shows it as decided, with the user's answer and reason.
+- **One question per card.** Each card stands alone: the question, what changes depending on the answer, and the options with your recommendation marked "(recommended)".
+- **Every option has a checkmark to click.** The whole option row is the click target; clicking it ticks it and saves the answer. One choice per question unless the question says "pick any".
+- **Every card has a text field** under the options, labelled "Anything to add?", for extra context or an answer that none of the options covers. It saves on its own (after the user stops typing, and on blur) and shows "Saved".
+- **Short index under the opening answer:** one line, "3 questions on this page: … (1 answered)", each linking to its card. It is a jump list, not a copy of the questions.
+
+**Storing the answers.** Load the `artifact-capabilities` skill and declare `capabilities: {db: {}}`. Store one document per question at `answers/<question-id>`: `{ choice, note, updatedAt }` (`choice` is an option id, or a list for "pick any"). Question and option ids are short stable slugs ("q-alert-channel", "slack"): the database outlives republishes, so never rename an id once published, or the answer is lost. On load, read the answers and tick what is stored. If `claude.use("db")` resolves `null`, show one line on each card ("Answers cannot be saved in this view; leave a comment instead") and disable the inputs. Never keep answers only in `localStorage`: you cannot read it.
+
+**Reading them back.** When the user says they answered, or "look at my comments", read the `answers` collection with `ArtifactData` (`list`) as well as the comment threads. Treat a stored choice as a decision. On the next publish, the card shows "Decided: <option>" with the note, keeps the options visible, and the user can still change it.
+
+**"I'm done" button.** Every page with questions or open for feedback ends with one button, "I'm done: send my feedback to Claude". It posts a comment on itself and sends it to Claude with the `comments` capability (`comments.anchorFor(button)`, then `comments.sendToClaude({anchor, text})`). The publishing session watches the page with auto-replies armed, so the comment wakes that session and no other (tested 2026-12-07). Declare `comments: {}` beside `db`. Text: "I've reviewed the page, answered the questions and possibly left comments. Please read my answers and comments and act on my feedback." Enable the button only while `comments.canSendToClaude()` resolves `"available"`; otherwise show why, and say "tell Claude in the chat instead". After publishing, check with `ArtifactComments` `action: "watch"` (no `url`) that the page's row says "auto-replies armed"; if not, say so in the reply. When the comment arrives, act on it as on "look at my comments" (section 4), then resolve its thread.
+
+**In the chat reply,** do not repeat the questions in full. Say how many there are and which sections they sit in, and how to hand them back ("tick an option on each card, then press I'm done").
 
 ### Interactive pages
 
-When the user wants to pick from a list on the page (checkboxes for areas to look into, features to keep), load the `artifact-capabilities` skill and store the choices with the `db` capability, so you can read them back with `ArtifactData`. Never keep choices only in `localStorage`: you cannot read it. In the reply, say how to hand the choices back ("tick the boxes, then tell me to look").
+Other picks on the page (checkboxes for areas to look into, features to keep) use the same `db` setup as questions, so you can read them back with `ArtifactData`.
 
 ### Look
 
@@ -127,7 +139,7 @@ A page that has passed about 4 versions, or keeps growing with sections the open
 
 When the user says "look at my comments" or similar:
 
-1. Read every open thread with the `ArtifactComments` tool.
+1. Read every open thread with the `ArtifactComments` tool, and the stored answers with `ArtifactData` (section 3, "Questions and decisions for the user").
 2. Act on each one: answer it, change the page, or do the work it asks for (create an issue, record a decision). Several comments may ask for one change; do it once.
 3. Republish with the changes marked as above. A decision made in a comment shows on the page as decided, with the user's reason.
 4. Reply in each thread with one or two lines on what you did, signed "- Claude". Resolve the thread when nothing is left open.

@@ -101,6 +101,9 @@ if [ -d "${OVERLAY}" ]; then
     [ -e "${rule}" ] && link "${rule}" "${HOME}/.claude/rules/$(basename "${rule}")"
   done
   [ -d "${OVERLAY}/agents/brands" ] && link "${OVERLAY}/agents/brands" "${HOME}/.agents/brands"
+  for skill in "${OVERLAY}/agents/skills/"*/; do
+    [ -d "${skill}" ] && link "${skill%/}" "${HOME}/.agents/skills/$(basename "${skill%/}")"
+  done
   [ -f "${OVERLAY}/zcustom.local" ] && link "${OVERLAY}/zcustom.local" "${HOME}/.zcustom.local"
   [ -f "${OVERLAY}/attention/priorities.toml" ] && \
     link "${OVERLAY}/attention/priorities.toml" "${HOME}/.config/attention/priorities.toml"

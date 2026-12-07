@@ -55,6 +55,15 @@
             "command": "python3 ~/.claude/hooks/idle-persist.py arm"
           }
         ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 ~/.claude/hooks/response-check.py stop"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -67,6 +76,10 @@
           {
             "type": "command",
             "command": "__HOME__/.local/bin/agent-deck hook-handler"
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 ~/.claude/hooks/response-check.py prompt"
           }
         ]
       }

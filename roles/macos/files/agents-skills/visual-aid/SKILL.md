@@ -90,7 +90,7 @@ When the user wants to pick from a list on the page (checkboxes for areas to loo
 
 Generic rules, with or without a brand file:
 
-- **Dark is the default.** Put the dark tokens on `:root`, and the light ones under `:root[data-theme="light"]`. Add a small light/dark toggle. Both themes must work.
+- **Default theme.** Use the brand file's default theme (Velatir: plum, not the app's dark mode). Without a brand file, dark is the default. Put the default tokens on `:root`, and the light ones under `:root[data-theme="light"]`. Add a small toggle between the default and light. Both themes must work.
 - Never invent colours when a brand file gives them. Use the faded text levels only at body size or larger, never for small labels.
 - **Shape:** 4px radius on small parts (chips, fields), 8px on cards. 1px border, no shadows, no gradients, no coloured card edges. The one exception is the accent edge for changes (see below).
 - **Narrow width.** The user often reads pages in a narrow side pane, about 500 to 700px wide. Tables, sketches and graphs must stay readable there: stack columns, let wide tables scroll inside their own box, and never shrink text to fit.

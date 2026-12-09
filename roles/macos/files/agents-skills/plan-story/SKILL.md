@@ -47,8 +47,10 @@ Reference these; do not restate them here or on the page.
   look and brand file, the content rules (open on the answer, headings state
   the conclusion, explain from zero, sources with the claim), sketches and
   mock-ups, questions as click cards with stored answers, the "I'm done"
-  button, marking what changed, and publishing. This skill only adds the
-  tab structure, the graph and the order of a story tab. Where the two
+  button, marking what changed, and publishing. Its section "What earns a
+  place on the page" decides what goes on a tab, in what form and at what
+  length. This skill only adds the tab structure, the graph, the sketch and
+  what a tab must let the user decide. Where the two
   disagree on how the page looks or reads, `visual-aid` wins.
 - **Delivery structure: the ways-of-working skill.** Use the repo's own
   `*-ways-of-working` skill, else the generic `ways-of-working`. It defines
@@ -134,42 +136,69 @@ an arrow means "comes before". Its header lists the node and edge fields.
   cycle, and propose which one to remove.
 - A legend sits above every graph.
 
+### What goes on a tab
+
+The user skims a tab and decides what happens next. Build each tab by
+`visual-aid` "What earns a place on the page": you choose the sections,
+their order and their form, and the length of a tab follows the complexity
+of what it covers. A story with one root and no open question is a short
+tab. The lists below say what a tab must let the user see or decide and
+which points are fixed. They are not a list of sections to fill.
+
 ### Overview tab (milestone or project)
 
-1. **The answer** (`visual-aid` content rules): how many stories, which can
-   start now, what the longest chain is, what blocks the most, and how many
-   questions sit on which tabs.
-2. **The story graph.** Stories in scope, the outside stories they connect
-   to, and the blocker relations. For a project, colour the node stripe by
-   milestone and add the milestones to the legend.
-3. **What crosses stories:** work no story covers, a story in the wrong
-   milestone, duplicate scope, a cycle.
-4. **Next steps**, numbered.
+Fixed: it opens on the answer, and the story graph is on it.
 
-### Story tab, top to bottom
+- **The answer** (`visual-aid` content rules): how many stories, which can
+  start now, what the longest chain is, what blocks the most, and how many
+  questions sit on which tabs. Leave out a part that has nothing to say.
+- **The story graph.** Stories in scope, the outside stories they connect
+  to, and the blocker relations. For a project, colour the node stripe by
+  milestone and add the milestones to the legend.
+- **What crosses stories,** only when there is something: work no story
+  covers, a story in the wrong milestone, duplicate scope, a cycle.
+- **Next steps**, numbered, with the standard steps merged into one.
 
-1. **A sketch of what the story creates**, before anything else.
-   - Visual work (a page, a dashboard, a panel, a Slack message, a form): a
-     mock-up in the look of the product it lives in, per `visual-aid`.
-   - Anything else (a service, tables, a pipeline, rules, access,
-     infrastructure): a diagram of what exists when the story is done. New
-     things highlighted, existing things they connect to drawn plain,
-     arrows for calls or data flow (`artifact-diagramming`). When the story
-     changes something that exists, draw before and after.
-   - One line under it: what is drawn, and what is example data.
-   - Check the sketch against "What it creates" item by item before
-     publishing.
-2. **The answer:** ready to start or not, what it waits for, what the user
-   must decide.
-3. **The user story and its acceptance criteria:** current text, with each
-   proposed change marked next to the criterion it changes.
-4. **The story's own graph:** the story, its roots and their sub-issues,
-   plus the stories it waits for and the ones that wait for it (as outside
-   nodes). Proposed roots dashed.
-5. **Roots:** one card per repo, with its scope and the code it touches
-   (`visual-aid` "Where this is defined").
-6. **Questions** in the section that raises them, and **next steps**,
-   numbered.
+### Story tab
+
+Fixed: the sketch opens the tab, and the answer comes directly after it.
+
+**The sketch, first.** A sketch of what the story creates, before anything
+else.
+
+- Visual work (a page, a dashboard, a panel, a Slack message, a form): a
+  mock-up in the look of the product it lives in, per `visual-aid`.
+- Anything else (a service, tables, a pipeline, rules, access,
+  infrastructure): a diagram of what exists when the story is done. New
+  things highlighted, existing things they connect to drawn plain, arrows
+  for calls or data flow (`artifact-diagramming`). When the story changes
+  something that exists, draw before and after.
+- One line under it: what is drawn, and what is example data.
+- Check the sketch against "What it creates" item by item before
+  publishing.
+- Always draw it, also when the story seems clear from its title. The user
+  reads a picture faster than text, and has often not read the story.
+
+**The answer:** ready to start or not, what it waits for, what the user
+must decide. Changes you will make without a decision from the user (a
+missing relation, a reworded criterion that keeps its meaning) are one
+short list under "I will do these unless you object", not blockers.
+
+The rest of the tab is your call. What it can hold, each only when it helps
+the user decide:
+
+- **The user story and its acceptance criteria:** the current text, with
+  each proposed change marked next to the criterion it changes. When
+  nothing changes, the criteria can sit in the sketch's caption or in a
+  fold that says what it holds.
+- **The story's own graph:** the story, its roots and their sub-issues,
+  plus the stories it waits for and the ones that wait for it (as outside
+  nodes). Proposed roots dashed. A story with one root and no relations
+  does not need a graph.
+- **Roots:** per repo, the scope and the code it touches (`visual-aid`
+  "Where this is defined").
+- **Questions** in the section that raises them, and **next steps**,
+  numbered, with the standard steps merged into one.
 
 ### Name, mode and updates
 

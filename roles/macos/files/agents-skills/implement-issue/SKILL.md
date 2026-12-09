@@ -302,6 +302,15 @@ Report only now: no wave can start, every merged sub-PR is on the root branch, e
 
 The user should not need to open Linear to know what to do. If nothing ran, say so. Do not invent work.
 
+**The templates here and in L4 say what a report can hold. They are not forms to fill in.** The user reads the report to decide what happens next, often with several other issues open.
+
+- Open with the outcome and what the user must do now (approve, merge, run a script, decide). The rest supports that.
+- Leave out a section that has nothing in it. Do not write "none" under five headings.
+- The length follows the run. One clean PR is a few lines. A root with a failed wave and human work is longer.
+- Separate what needs the user from what you only report. An assumption a sub-agent made that the user should confirm goes with the things to do, not at the bottom of "Notes".
+- Steps that are the same after every run (review the PR, get the approval, merge) are one combined line. Steps specific to this run each get their own line.
+- If the user asks for the report as a page, follow `visual-aid`, in particular "What earns a place on the page".
+
 ## Leaf mode
 
 One issue, one sub-agent, one worktree, one PR into the issue's parent branch. The parent still does not implement.

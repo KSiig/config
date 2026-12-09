@@ -31,6 +31,7 @@ triggers:
 Review an issue and report every change Linear needs before
 `implement-issue`. Default: report only. Do not edit Linear, do not
 implement the product, unless the user explicitly asks to apply the report.
+The one exception is "Start" below.
 
 Typical order: this skill → the user answers the questions → apply (the
 user asks) → `implement-issue`, usually in a new, clean chat. That chat has
@@ -47,6 +48,21 @@ The argument is the issue: a story, a root, a standalone issue, or a sub-issue. 
 from history or search for "the current one".
 
 Use the claude.ai Linear connector for every Linear read and write.
+
+## Start
+
+As soon as you have fetched the issue, and before you review anything, move
+it to In Progress. This is the only Linear write the review makes without
+being asked.
+
+- Move it only from a state before In Progress (Triage, Backlog, Todo).
+  Leave an issue that is In Progress, In Review, Blocked, Done or Canceled
+  as it is.
+- If it has no assignee, assign it to the user.
+- Story mode: move each root under the story, not the story itself
+  (ways-of-working `LINEAR.md` "States": story states belong to their
+  owner). In root mode, move the root and leave its sub-issues.
+- Say in the chat reply which issues you moved.
 
 ## Project rules: reference, do not copy
 
@@ -299,8 +315,8 @@ In story mode, use the story's ID and title.
 **Sketch first.** The page, and in story mode every root tab, opens with a
 sketch of what the issue creates when it is done, before the verdict.
 Follow `plan-story` (`~/.claude/skills/plan-story/SKILL.md`), "Story tab",
-item 1, for what the sketch is and how to check it against the plan; do not
-restate it here. For a root, draw what that root creates in its repo, and
+"The sketch, first", for what the sketch is and how to check it against the
+plan; do not restate it here. For a root, draw what that root creates in its repo, and
 mark which sub-issue creates which part.
 
 **Story mode is a tabbed page.** Use the tab bar and the graph from
@@ -313,24 +329,43 @@ mark which sub-issue creates which part.
 - Then one tab per root, in the order the roots can start. Each root tab is
   the page described below, for that root.
 
+**What the page is for.** The `/tmp` file is the full review and the source
+for the apply step. The page is not a copy of it. The user skims the page
+(or a root tab) and decides what happens next: answer a question, say
+"apply", or send the issue back. Build it by `visual-aid` "What earns a
+place on the page". You choose the sections, their order and their form;
+there is no fixed list. The size of the page follows the complexity of the
+issue.
 
-The `/tmp` file stays the source for the apply step. The page is how the
-user reads the review, so it explains from zero and does not copy the file
-one to one. The page (or each root tab) has, in this order:
+Fixed points, the only ones:
 
-0. The sketch (above).
-1. The verdict: ready or not for `implement-issue`, and what the user must
-   do.
-2. How the thing under review works, in plain steps, with the problem
-   placed on it.
-3. The evidence for each finding, as charts and numbers pulled now from
-   the source of truth for live state (the project's monitoring, the repo
-   on `origin/main`). A
-   finding with no number behind it is stated as text, not charted.
-4. What blocks `implement-issue`, one item per blocking action.
-5. Every question from `## Questions.`, with its options, their
-   consequences and the recommended option marked.
-6. Next steps, numbered.
+- The sketch opens the page (above). The user has often not read the
+  issue, so the sketch and the lines around it also tell them what the
+  issue asks for.
+- The verdict comes directly after it: ready or not for `implement-issue`,
+  and what the user must do.
+- Each question from `## Questions.` is a card, with its options, their
+  consequences and the recommended option marked, and with only the context
+  the user needs to answer it.
+
+For the rest, decide per review. Guidance:
+
+- **Actions the user does not have to decide** (a technical default, a
+  move, a rewrite you can make on "apply") are one short list, one line
+  each, under a heading such as "I will make these edits unless you
+  object". They are not blockers to study. Only an action that waits on a
+  question, or that the user must do themselves, is shown as a blocker.
+- **Claims in the issue that you verified and that hold** are one line with
+  a fold, as `visual-aid` describes. A claim that failed, is stale or
+  changes the verdict gets its own space, with the number or the file and
+  line behind it.
+- **How the thing works, and evidence,** go on the page only where a
+  finding or a question depends on them, and then as a diagram, a chart or
+  a small table before prose. Pull numbers now from the source of truth for
+  live state (the project's monitoring, the repo on `origin/main`).
+- **Next steps:** the steps that every review ends with (apply, set the
+  lane label, run `implement-issue`) are one combined step. Steps specific
+  to this issue each get their own number.
 
 Leave out the exact replacement text for Linear. That text stays in the
 `/tmp` file.
@@ -339,8 +374,9 @@ The chat reply is:
 
 1. The Artifact link, the `/tmp` file path (in story mode, all of them) and
    the verdict sentence (in story mode, one per root).
-2. One line per section of the page, the data sources and time range, and
-   each claim you dropped or corrected while checking.
+2. What the page shows in a line or two, the edits you will make without a
+   decision from the user (one line each), the data sources and time range,
+   and each claim you dropped or corrected while checking.
 3. The numbered questions from `## Questions.`, in full, so the user can
    answer them in the chat without opening the page.
 

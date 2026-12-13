@@ -1,0 +1,151 @@
+#!/usr/bin/python3
+"""Copy Linear issue state onto agent-deck sessions.
+
+A session whose title starts with a ticket id (vel-4327-compare-stalls) gets
+three annotation hints: ticket=VEL-4327, linear_state=<Linear state name> and
+status=<board column>, where the column follows the issue's Linear state. The
+Fleet view's Status tab groups sessions by that status hint.
+
+Linear is the source of truth. The one exception is needs-input: while Linear
+says In Progress, a session that shows needs-input keeps it. The rules are in
+~/.claude/rules/agent-deck-status.md.
+
+linear_state is the Linear state this script saw last. When Linear has not
+moved since then but the status no longer matches, an agent changed
+agent-deck without Linear: the script fixes it and logs a DRIFT line.
+
+Runs from launchd (com.user.agent-deck-linear-sync); safe to run by hand.
+--dry-run prints the planned changes and writes nothing.
+Must stay python3.9-compatible (/usr/bin/python3).
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+AGENT_DECK = os.path.expanduser("~/.local/bin/agent-deck")
+TITLE_RE = re.compile(r"^(vel)-(\d+)\b", re.IGNORECASE)
+
+
+def linear_key():
+    # ~/.creds holds the current key. Prefer it over the inherited env: a
+    # long-lived tmux server can carry a stale, revoked value.
+    creds = os.path.expanduser("~/.creds")
+    if os.path.exists(creds):
+        out = subprocess.run(["/bin/zsh", "-c", 'source "$1" >/dev/null 2>&1; printf %s "$LINEAR_API_KEY"',
+                              "zsh", creds], capture_output=True, text=True, timeout=30)
+        if out.stdout.strip():
+            return out.stdout.strip()
+    return os.environ.get("LINEAR_API_KEY", "")
+
+
+def board_status(state, current=None):
+    """Map a Linear workflow state to an agent-deck status hint.
+
+    None means no status (the session shows as Untriaged). current is the
+    session's status now; it only matters for the needs-input exception.
+    """
+    name, kind = state["name"].lower(), state["type"]
+    if kind in ("completed", "canceled"):
+        return "done"  # Done, Canceled, Duplicate
+    if kind == "started":
+        if "review" in name:
+            return "ready-for-review"
+        if "block" in name:
+            return "parked"
+        if current == "needs-input":
+            return "needs-input"
+        return "in-progress"
+    return None  # triage, backlog-type states, Todo (unstarted)
+
+
+def plan_change(ticket, state, have):
+    """Return (args, log line) for one session, or None when nothing changes.
+
+    have is the session's current hints. args are the annotate edit flags.
+    """
+    current = have.get("status")
+    status = board_status(state, current)
+    want = {"ticket": ticket, "linear_state": state["name"], "status": status}
+    if all(have.get(k) == v for k, v in want.items()):
+        return None
+
+    args = []
+    for k, v in want.items():
+        if v is None:
+            if k in have:
+                args += ["--unset", k]
+        elif have.get(k) != v:
+            args += ["--hint", "%s=%s" % (k, v)]
+
+    seen = have.get("linear_state")
+    shown = status or "unset"
+    if seen is not None and seen == state["name"] and current != status:
+        line = "DRIFT %s: deck=%s linear=%s -> %s" % (ticket, current or "unset", state["name"], shown)
+    else:
+        line = "%s: %s -> %s (%s)" % (ticket, seen or "new", state["name"], shown)
+    return args, line
+
+
+def fetch_states(key, tickets):
+    fields = "\n".join(
+        '  t%d: issue(id: "%s") { identifier state { name type } }' % (i, t)
+        for i, t in enumerate(tickets))
+    body = json.dumps({"query": "query {\n%s\n}" % fields}).encode()
+    req = urllib.request.Request("https://api.linear.app/graphql", data=body, headers={
+        "Content-Type": "application/json", "Authorization": key})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            payload = json.load(resp)
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            sys.exit("Linear refused LINEAR_API_KEY (401): the key is revoked or expired")
+        raise
+    # A deleted or unknown ticket comes back as null plus an error; skip it.
+    data = payload.get("data") or {}
+    return {v["identifier"]: v["state"] for v in data.values() if v}
+
+
+def deck(*args):
+    out = subprocess.run([AGENT_DECK, *args], capture_output=True, text=True, timeout=60)
+    if out.returncode != 0:
+        raise RuntimeError("agent-deck %s: %s" % (" ".join(args), out.stderr.strip()))
+    return out.stdout
+
+
+def main(argv):
+    dry_run = "--dry-run" in argv
+    key = linear_key()
+    if not key:
+        sys.exit("LINEAR_API_KEY is not set")
+
+    sessions = {}
+    for s in json.loads(deck("list", "--json")):
+        m = TITLE_RE.match(s.get("title") or "")
+        if m and not s.get("archived"):
+            sessions[s["id"]] = "%s-%s" % (m.group(1).upper(), m.group(2))
+    if not sessions:
+        return
+
+    states = fetch_states(key, sorted(set(sessions.values())))
+    for sid, ticket in sessions.items():
+        state = states.get(ticket)
+        if not state:
+            continue
+        have = json.loads(deck("session", "annotate", sid, "--json")).get("hints") or {}
+        change = plan_change(ticket, state, have)
+        if not change:
+            continue
+        args, line = change
+        if dry_run:
+            print("dry-run %s %s" % (line, " ".join(args)))
+            continue
+        deck("session", "annotate", sid, "-q", *args)
+        print(line)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

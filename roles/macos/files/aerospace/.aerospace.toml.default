@@ -16,7 +16,10 @@ gaps.inner.horizontal = 8
 gaps.inner.vertical = 8
 gaps.outer.left = 8
 gaps.outer.top = 0
-gaps.outer.right = 8
+# The ultrawide keeps a 1100px strip on the right for the Ghostty quick
+# terminal (ghostty/config), so tiled windows never sit under it.
+# quick-terminal.sh rewrites the 1108 to 8 while the terminal is hidden
+gaps.outer.right = [{ monitor.'LG ULTRAWIDE' = 1108 }, 8]
 gaps.outer.bottom = 8
 
 [workspace-to-monitor-force-assignment]
@@ -64,6 +67,10 @@ gaps.outer.bottom = 8
     r = ['exec-and-forget open -g hammerspoon://voice?cmd=hotkey-repeat', 'mode main']
     # agent-deck: switch to the highest-priority session waiting for you (local-bin/attention)
     n = ['exec-and-forget ~/.local/bin/attention next', 'mode main']
+    # Ghostty quick terminal in the ultrawide's right strip (gaps.outer.right)
+    q = ['exec-and-forget ~/.config/aerospace/scripts/quick-terminal.sh', 'mode main']
+    # Show or hide it; hiding gives the strip back to the tiled windows
+    w = ['exec-and-forget ~/.config/aerospace/scripts/quick-terminal.sh toggle', 'mode main']
     shift-l = 'mode layout'
     esc = 'mode main'
 

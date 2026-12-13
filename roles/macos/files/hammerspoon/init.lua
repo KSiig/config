@@ -22,3 +22,14 @@ hs.urlevent.bind("voice", function(_, params)
     hs.alert.show(stdout ~= "" and stdout or "Voice command failed")
   end, { os.getenv("HOME") .. "/.claude/hooks/voice.py", command }):start()
 end)
+
+-- Ghostty quick terminal: it lives in the ultrawide's right strip
+-- (config-aerospace/scripts/quick-terminal.sh). Hide it when the ultrawide is
+-- unplugged and show it again when it comes back. A dock change fires several
+-- screen events, so wait for them to settle.
+local quickTerminalSync = hs.timer.delayed.new(2, function()
+  hs.task.new(os.getenv("HOME") .. "/.config/aerospace/scripts/quick-terminal.sh", nil, { "sync" }):start()
+end)
+quickTerminalScreenWatcher = hs.screen.watcher.new(function()
+  quickTerminalSync:start()
+end):start()

@@ -4,6 +4,39 @@
             "complex_modifications": {
                 "rules": [
                     {
+                        "description": "Windows App: swap left Command and left Control",
+                        "manipulators": [
+                            {
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_if",
+                                        "bundle_identifiers": ["^com\\.microsoft\\.rdc\\.macos$"]
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "left_command",
+                                    "modifiers": { "optional": ["any"] }
+                                },
+                                "to": [{ "key_code": "left_control" }],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_if",
+                                        "bundle_identifiers": ["^com\\.microsoft\\.rdc\\.macos$"]
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "left_control",
+                                    "modifiers": { "optional": ["any"] }
+                                },
+                                "to": [{ "key_code": "left_command" }],
+                                "type": "basic"
+                            }
+                        ]
+                    },
+                    {
                         "description": "Swap Cmd+Delete (delete to start of line) and Option+Delete (delete word)",
                         "manipulators": [
                             {
@@ -20,6 +53,12 @@
                                         "modifiers": ["option"]
                                     }
                                 ],
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": ["^com\\.microsoft\\.rdc\\.macos$"]
+                                    }
+                                ],
                                 "type": "basic"
                             },
                             {
@@ -34,6 +73,12 @@
                                     {
                                         "key_code": "delete_or_backspace",
                                         "modifiers": ["command"]
+                                    }
+                                ],
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": ["^com\\.microsoft\\.rdc\\.macos$"]
                                     }
                                 ],
                                 "type": "basic"
@@ -57,6 +102,12 @@
                                         "modifiers": ["control"]
                                     }
                                 ],
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": ["^com\\.microsoft\\.rdc\\.macos$"]
+                                    }
+                                ],
                                 "type": "basic"
                             },
                             {
@@ -71,6 +122,12 @@
                                     {
                                         "key_code": "tab",
                                         "modifiers": ["command"]
+                                    }
+                                ],
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": ["^com\\.microsoft\\.rdc\\.macos$"]
                                     }
                                 ],
                                 "type": "basic"

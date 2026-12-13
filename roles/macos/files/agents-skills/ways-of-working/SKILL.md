@@ -1,6 +1,6 @@
 ---
 name: ways-of-working
-description: How delivery work is structured by default: the Linear hierarchy (optional project, user story, root, sub-issue, standalone issue), what an agent may create, branch and PR structure (optional project/<slug>, root branches, sub-PRs into the root), PR format, merge methods, review tiers, backward compatibility and feature flags. Use before creating or updating a Linear issue, planning a root, naming a branch, choosing a PR base, opening or merging a PR, deciding on a feature flag, or making a breaking change. A repo's own *-ways-of-working skill overrides this one.
+description: "How delivery work is structured by default: the Linear hierarchy (optional project, user story, root, sub-issue, standalone issue), what an agent may create, branch and PR structure (optional project/<slug>, root branches, sub-PRs into the root), PR format, merge methods, review tiers, backward compatibility and feature flags. Use before creating or updating a Linear issue, planning a root, naming a branch, choosing a PR base, opening or merging a PR, deciding on a feature flag, or making a breaking change. A repo's own *-ways-of-working skill overrides this one."
 ---
 
 # Ways of working

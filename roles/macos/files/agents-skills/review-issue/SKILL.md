@@ -52,16 +52,19 @@ Use the claude.ai Linear connector for every Linear read and write.
 ## Start
 
 As soon as you have fetched the issue, and before you review anything, move
-it to In Progress. This is the only Linear write the review makes without
-being asked.
+it to Todo. This is the only Linear write the review makes without being
+asked. Todo means reviewed and ready to start; `implement-issue` moves it to
+In Progress.
 
-- Move it only from a state before In Progress (Triage, Backlog, Todo).
-  Leave an issue that is In Progress, In Review, Blocked, Done or Canceled
-  as it is.
+- Move it only from Triage or a backlog-type state. Leave an issue that is
+  Todo or later (In Progress, In Review, Blocked, Done, Canceled) as it is.
 - If it has no assignee, assign it to the user.
 - Story mode: move each root under the story, not the story itself
   (ways-of-working `LINEAR.md` "States": story states belong to their
   owner). In root mode, move the root and leave its sub-issues.
+- Inside agent-deck, when the issue is now Todo, run `agent-deck session
+  annotate --self --hint ticket=<ISSUE-ID> --unset status`
+  (`~/.claude/rules/agent-deck-status.md`).
 - Say in the chat reply which issues you moved.
 
 ## Project rules: reference, do not copy

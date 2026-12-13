@@ -1,6 +1,6 @@
 ---
 name: implement-issue
-description: "Implement an issue. A root with sub-issues runs in root mode: its approved sub-issues fan out to Claude Code sub-agents in waves (one sub-agent, worktree and sub-PR into the root branch each, through CI and the repo's review gate), each wave merges into the root branch before the next, ready-for-human sub-issues get walkthrough scripts, then the root PR opens and one report follows. An issue with no sub-issues (a standalone issue, a root done in one pass, or one sub-issue) runs in leaf mode: one sub-agent, one worktree, one PR into its parent branch, through CI and the repo's review gate. Use when the user asks to implement, coordinate, orchestrate or fan out an issue or root. Expects an issue ID (or its URL). Run review-issue first."
+description: "Implement an issue. A root with sub-issues runs in root mode: its approved sub-issues fan out to Claude Code sub-agents in waves (one sub-agent, worktree and sub-PR into the root branch each, through CI and the repo's review gate), each wave merges into the root branch before the next, ready-for-human sub-issues get walkthrough scripts, then the root PR opens, the skill asks for its approval in the review channel, merges it when approved, and one report follows. An issue with no sub-issues (a standalone issue, a root done in one pass, or one sub-issue) runs in leaf mode: one sub-agent, one worktree, one PR into its parent branch, through CI and the repo's review gate, then the same approval request and merge. Use when the user asks to implement, coordinate, orchestrate or fan out an issue or root. Expects an issue ID (or its URL). Run review-issue first."
 metadata:
   author: KSiig
   harness: claude-code
@@ -23,7 +23,7 @@ The skill has two modes, picked from the issue (Phase 1b):
 
 In root mode: take a root issue, fan out one sub-agent per approved agent sub-issue, and land every sub-issue on the root branch as its own reviewed sub-PR. Human work lives in its own human sub-issues — never as a phase inside an agent sub-issue — and is written into those Linear issues themselves, never as cross-pointers. A person reading only that issue must be able to act. After the Linear writeup, a sub-agent per human sub-issue follows `walkthrough-script` and writes a runnable walkthrough.
 
-This is an **orchestration skill**. The parent does not implement sub-issues, author feature commits, or write walkthrough scripts. It resolves the root, spawns and waits, merges finished sub-PRs into the root branch, opens the root PR, and reports.
+This is an **orchestration skill**. The parent does not implement sub-issues, author feature commits, or write walkthrough scripts. It resolves the root, spawns and waits, merges finished sub-PRs into the root branch, opens the root PR, asks for its approval, merges it when approved, and reports.
 
 Usually run in a new, clean chat after `review-issue` and its apply step. Everything needed is in Linear; do not rely on chat history.
 
@@ -49,6 +49,7 @@ Other project specifics come from the repo too, with a default when it has none:
 | Worktree and issue setup | its `start-task` skill | worktree from latest `main`, issue In Progress with an assignee |
 | The Never list | its `AGENTS.md` | no `terraform apply`/`destroy`, no push to `main`, no secrets in a diff |
 | Agent types | its `.claude/agents/` | the built-in agent types |
+| Where approval requests go, and the form of a post | its `AGENTS.md` or ways-of-working skill | Slack `#engineering-reviews`, by the channel rule in "Approval and merge" |
 
 Where each delivery rule lives in ways-of-working:
 
@@ -64,6 +65,20 @@ Where each delivery rule lives in ways-of-working:
 
 Repo conventions (Terraform, Kustomize, EF, Flux, …) load from the repo's `.claude/rules/` when matching files are touched.
 
+## Session status
+
+Inside agent-deck, the session's `status` hint follows the issue you were given (in root mode, the root), by `~/.claude/rules/agent-deck-status.md`. At each point below, move Linear first, then run `agent-deck session annotate --self --hint status=<value>`.
+
+| When | Linear | `status` |
+|---|---|---|
+| The run starts (Phase 3, L2) | In Progress | `in-progress` |
+| You block on the user: an AskUserQuestion, a `NEED:` line, or a turn that ends on a question | no change | `needs-input` |
+| The approval request for the issue's own PR is posted ("Approval and merge" 1) | In Review | `ready-for-review` |
+| You merged that PR ("Approval and merge" 3) | Done, unless Linear's GitHub integration already moved it | `done` |
+| You wait on something outside the user | Blocked, with the reason in a comment | `parked` |
+
+Sub-issue moves and Ask-tier sub-PRs do not change the session's status. Only this session runs `annotate`; a sub-agent never does.
+
 ## Your task
 
 1. Resolve the issue (Phase 1) and pick the mode (Phase 1b). In leaf mode, follow "Leaf mode" and skip the rest of this list. In root mode, classify each sub-issue (Phase 2). Start immediately; `review-issue` already ran. Do not pause for confirmation.
@@ -71,7 +86,8 @@ Repo conventions (Terraform, Kustomize, EF, Flux, …) load from the repo's `.cl
 3. Spawn agent sub-issues in waves (Phase 4). Merge each wave's sub-PRs into the root branch before the next wave starts (Phase 5).
 4. Write human sub-issues up and spawn their walkthrough children (Phase 6).
 5. Review the whole root diff and open the root PR (Phase 7).
-6. Report once, at the end (Phase 8).
+6. Ask for the approval, watch the PR and merge it when it meets the merge bar ("Approval and merge").
+7. Report once, at the end (Phase 8).
 
 ## Sub-agent rules
 
@@ -143,7 +159,7 @@ Human writeups are Phase 6, not now. The agent work often changes what the perso
 The root branch is the root's `gitBranchName`, forked from `main` (ways-of-working `BRANCHING.md` "The rule").
 
 - If it exists on `origin`, use it. Otherwise set it up for the root with the repo's `start-task` skill if it has one (it may add a coordination worktree beside it). Without one: Linear In Progress and assigned, worktree at `~/Code/workspaces/<root-slug>/<repo>` from latest `main`. Push the empty root branch.
-- Move the root to In Progress if it isn't (ways-of-working `LINEAR.md` "States").
+- Move the root to In Progress if it isn't (ways-of-working `LINEAR.md` "States"). Set the session to `in-progress` ("Session status").
 
 ## Phase 4 — Spawn agent sub-issues, one wave at a time
 
@@ -194,6 +210,8 @@ spec gaps, files you needed but another sub-issue owns.
 
 Do not coordinate with other sub-agents. Do not touch their worktrees. If
 cross-sub-issue work has to happen, report it and stop.
+
+Never run `agent-deck session annotate`. The parent owns the session status.
 ```
 
 Keep a run map: `{ sub_id, agent_type, branch, pr_url, ci, review_gate, notes }`.
@@ -205,12 +223,12 @@ In the prompt, replace `<ways-of-working skill>` with the name of the skill you 
 When every sub-agent of the wave has reported:
 
 - A sub-PR **merges** into the root branch when CI is green, the repo's review gate passes on its head (default: CI green), and it needs no Ask-tier human (ways-of-working `BRANCHING.md` "Review tiers"). Merge it with the method ways-of-working gives for sub-issues; delete the sub-branch. The sub-issue moves to Done (its change is on the root branch).
-- A sub-PR that needs an Ask-tier human **is not merged**. Record it. Sub-issues it blocks do not start.
+- A sub-PR that needs an Ask-tier human **is not merged on CI alone**. Follow "Approval and merge" for it: post it, watch it, merge it when a human has approved. Waves that do not depend on it carry on in the meantime. Sub-issues it blocks start after the merge. If the wait runs out, record it; they do not start.
 - A failed or stopped sub-agent is recorded, not silently re-spawned. Sub-issues it blocks do not start.
 
 Then start the next wave from the new root tip, with the "already on the root branch" section filled in. Stop the waves when nothing else can start.
 
-Merging into the root branch is the parent's only write to git. Never merge into `main`.
+Merging is the parent's only write to git: sub-PRs into the root branch here, and the root PR by "Approval and merge". Never merge a PR into `main` or a project branch without a human approval on its head commit.
 
 ## Phase 6 — Human sub-issues
 
@@ -265,21 +283,67 @@ Create `~/Code/workspaces/<root-slug>/human/` first. The parent never writes the
 When every agent sub-issue is merged into the root branch (or recorded as stopped):
 
 1. Spawn one `reviewer` agent (from the repo's `.claude/agents/`; else `general-purpose` told to review only) on the cumulative diff `origin/main...origin/<root-branch>`, with the story's acceptance criteria and the root description. It reports findings; it does not fix them. Record them for the report.
-2. If every agent sub-issue is on the root branch and no human sub-issue must happen before the root reaches its parent, open the root PR into its parent per ways-of-working (`BRANCHING.md` "The rule", "PR shape"), and run the repo's PR-review loop on it (default: wait for CI green). Do not merge it: the root PR is the human read of the whole (`BRANCHING.md` "Sub-issue work").
+2. If every agent sub-issue is on the root branch and no human sub-issue must happen before the root reaches its parent, open the root PR into its parent per ways-of-working (`BRANCHING.md` "The rule", "PR shape"), and run the repo's PR-review loop on it (default: wait for CI green). The root PR is the human read of the whole (`BRANCHING.md` "Sub-issue work"), so do not merge it on CI alone. Go to "Approval and merge".
 3. Otherwise do not open it. Say in the report what it waits for.
+
+## Approval and merge
+
+For every PR that needs a human approval before it merges: the root PR, the leaf-mode PR, and an Ask-tier sub-PR. The parent does this itself. A person only approves; the parent asks, waits, merges and watches.
+
+Start when the PR's CI is green and the repo's review gate has passed on its head commit. Do not ask a person to read a PR that is still red.
+
+### 1. Ask
+
+Post the PR's URL in the repo's review channel (default: Slack `#engineering-reviews`). Find the channel with the Slack connector and read its topic and description first. If they give a rule, that rule wins. Without one, the channel rule is:
+
+- One new message in the channel for each link.
+- The message is the bare URL. No summary, no plan results, no mention, no sign-off.
+- Never a reply in a thread.
+- The connector cannot edit or delete a sent message. Check the URL before you send it.
+
+Post a PR one time. Post it again only when a new commit removed an approval it already had.
+
+For the issue's own PR (the root PR or the leaf-mode PR), move the issue to In Review and set the session to `ready-for-review` ("Session status").
+
+### 2. Watch
+
+Check the PR every 5 minutes with one background command that stops by itself when the PR meets the merge bar, is closed, or the time limit ends. Do not sleep in the foreground. The time limit is 4 hours from the post. When it ends without an approval, stop: do not post again and do not message the reviewers. The report says the PR waits for approval.
+
+While you wait:
+
+- A failed check: read its log. Run the job again one time if the failure is not from the change (a runner or API error). If it is from the change, give it to a sub-agent on the same branch.
+- A change request or a review comment: give it to a sub-agent on the same branch. Then the new commit needs the review gate and the approval again.
+- A conflict with the base: merge the base into the branch. If the conflict needs a decision about the code, stop and report.
+
+### 3. Merge
+
+The merge bar. Check all of it immediately before the merge:
+
+- The PR is open and its base is the branch you opened it against.
+- A human other than the author approved the head commit, and the review decision is approved. An approval from a bot or from the AI that wrote the change does not count (ways-of-working `BRANCHING.md` "Review tiers").
+- Every required check is green on the head commit, and the repo's review gate passed on it.
+- For a root PR: no human sub-issue must happen before the root reaches its parent.
+
+Merge with the method ways-of-working gives for that level (`BRANCHING.md` "The rule"). Delete the branch. Move the issue as ways-of-working `LINEAR.md` "States" and "Done bars" say; for the issue's own PR, set the session to `done` ("Session status"). Never go around branch protection: no admin merge, no dismissed review, no approval of your own.
+
+### 4. After the merge
+
+Watch what the merge starts until it finishes: the CI run on the base branch, and a deploy or an apply if there is one. If it opens more approval requests (for example an issue that gates a deploy or an apply), post each URL by the channel rule and wait with the same 5-minute check and 4-hour limit. You cannot approve them yourself. Then do the completion checks the issue names.
+
+A failure after the merge is not yours to repair alone: do not revert and do not push a fix to the base branch. Report it with the failed step and its log.
 
 ## Phase 8 — Report
 
-Report only now: no wave can start, every merged sub-PR is on the root branch, every human sub-issue has a Linear writeup and a walkthrough script, and the root PR is open or its blocker is named. Do not report part-way.
+Report only now: no wave can start, every merged sub-PR is on the root branch, every human sub-issue has a Linear writeup and a walkthrough script, and the root PR is merged, or still waits for approval after the time limit, or its blocker is named. Do not report part-way.
 
 ```
 ## <ROOT-ID> <title> — <done | stopped: reason>
 
 ### Sub-PRs into <root-branch>
-- <SUB-ID>: <title> — <pr-url> · wave <n> · <agent type> · <merged | waiting for Ask-tier review | failed>
+- <SUB-ID>: <title> — <pr-url> · wave <n> · <agent type> · <merged | waiting for approval | failed>
 
 ### Root PR
-<url, CI and review gate status, and who must approve (Review tiers) — or what it waits for>
+<url · merged, and what the merge started (deploy, apply, completion checks) — or: waits for approval from <who> (Review tiers), posted <time> — or what else it waits for>
 
 ### Human work for you
 #### <SUB-ID>: <title> — <url>
@@ -335,7 +399,7 @@ The base is the issue's parent branch (ways-of-working `BRANCHING.md` "The rule"
 | Root with no sub-issues | the project branch if the story sits in a project with one, else `main` |
 | Sub-issue run on its own | its root's `gitBranchName`. It must exist on `origin`; if not, report and stop |
 
-Move the issue to In Progress, with an assignee, if it is not (ways-of-working `LINEAR.md` "States"). If the repo's `start-task` skill asks for a coordination worktree, make sure it exists at `~/Code/workspaces/<slug>/<coordination-repo>`. Do not create the repo worktree; the sub-agent does.
+Move the issue to In Progress, with an assignee, if it is not (ways-of-working `LINEAR.md` "States"). Set the session to `in-progress` ("Session status"). If the repo's `start-task` skill asks for a coordination worktree, make sure it exists at `~/Code/workspaces/<slug>/<coordination-repo>`. Do not create the repo worktree; the sub-agent does.
 
 ### L3 — Spawn one sub-agent
 
@@ -349,15 +413,15 @@ One `Agent` call. Pick the agent type as in Phase 4. Use the Phase 4 task prompt
 
 Wait for the notification. Do not poll.
 
-**Never merge the PR.** A PR into `main` or a project branch is a human merge. A sub-issue PR into its root branch also waits: say in the report whether it meets the Phase 5 merge bar.
+Then follow "Approval and merge" for the PR: post it, watch it, merge it when a human has approved. A sub-issue PR into its root branch that meets the Phase 5 merge bar needs no post; merge it as Phase 5 says.
 
 ### L4 — Report
 
 ```
 ## <ISSUE-ID> <title> — <done | stopped: reason>
 
-PR: <url> into <base> · <agent type> · CI <status> · review gate <result>
-Who must approve: <Review tiers in BRANCHING.md>
+PR: <url> into <base> · <agent type> · <merged | waits for approval from <who>, posted <time>>
+After the merge: <what it started and the result of the completion checks>
 
 ### Human work for you            (human lane only)
   ~/Code/workspaces/<slug>/human/<ISSUE-ID>.sh --dry-run
@@ -376,9 +440,10 @@ Who must approve: <Review tiers in BRANCHING.md>
 - **No stacks.** Every sub-branch forks from the root tip; a dependent sub-issue waits for its blocker to merge into the root.
 - **Never implement a draft.** No lane label, no work. This holds in leaf mode too.
 - **Never set a lane label, and never change story, project or initiative states.**
-- **Never merge into `main`.** The parent merges sub-PRs into the root branch only, and only after CI and the review gate pass and no Ask-tier review is needed.
+- **Never merge without the bar.** A sub-PR into the root branch merges after CI and the review gate pass, when no Ask-tier review is needed. Every other PR merges only by "Approval and merge": a human approval on the head commit, never your own, never around branch protection.
+- **Review requests follow the channel rule.** One bare link per message, no text, no thread reply, no second post while the first one waits.
 - **Follow the Never list in the repo's `AGENTS.md`.**
-- **One report, at the end.** Do not surface blockers mid-run; record them. Questions belong to `review-issue`, which runs before this skill.
+- **One report, at the end**, after the merge or after the wait for approval ran out. Do not surface blockers mid-run; record them. Questions belong to `review-issue`, which runs before this skill.
 - **Do not silently re-spawn a failed sub-agent.** The user decides.
 - **Do not skip Phase 6** in root mode. A walkthrough script is not a substitute for the Linear body, and the Linear body is not a substitute for the script.
 - **Do not run on primary checkouts.** Worktrees under `~/Code/workspaces/<slug>/` only.
@@ -387,9 +452,11 @@ Who must approve: <Review tiers in BRANCHING.md>
 
 - **Serializing independent sub-issues.** A wave starts in one message of parallel `Agent` calls.
 - **Starting the next wave before the previous one is merged into the root branch.** It would branch from a tip that lacks its dependencies.
-- **Polling background agents.** Wait for the notifications.
+- **Polling background agents.** Wait for the notifications. The 5-minute PR check in "Approval and merge" is the only polling.
 - **Writing human steps before the agent work settles.** Phase 6, not Phase 2.
 - **Leaving human steps inside an agent sub-issue, or giving a mixed sub-issue the human lane.**
 - **Cross-referencing instead of context.** "See <ISSUE-ID> for the key" is wrong; write the store and key name.
-- **Merging a sub-PR whose review gate has not passed on its head, or that needs an Ask-tier human.**
+- **Merging a sub-PR whose review gate has not passed on its head, or an Ask-tier one before a human approved it.**
+- **Writing prose in the review channel, replying in a thread, or posting the same PR twice.**
+- **Reporting "PR open, please approve and merge" and stopping.** The run ends at the merge or at the time limit.
 - **Copying project rules into prompts.** Point at ways-of-working.

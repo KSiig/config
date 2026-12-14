@@ -7,7 +7,7 @@ Optional project branches collect a project's roots before they reach `main`.
 
 **One root, one repo, one branch, one PR, into its parent.** The parent is the project branch for
 a root inside a project that has one, and `main` for everything else. A root PR targets its
-parent, never another root branch. Never stack a PR on another open PR. Three levels at most:
+parent, never another root branch. Stack a PR on another open PR only when it needs that PR's code (a GitHub stacked PR; the repo's AGENTS.md has the rules). Three levels at most:
 project, root, sub-issue.
 
 | Level | Branch | Forks from | Merges into | Method | Lifetime |

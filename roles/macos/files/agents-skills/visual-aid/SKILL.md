@@ -215,6 +215,7 @@ You can reply to and resolve only threads the user sent to Claude. For the other
 
 - Publish with `icon: "chart"` and a one-sentence `description`. Updates go to the same file path / URL, except when you start a new page (section 4).
 - Never call `Artifact` `action: "open"`, not even to check rendering. The user turned off browser auto-open because tabs popping up disturb their work; they open the link themselves. If you could not see it render, say so plainly.
-- Reply in the chat: the link, one line per section of the page, the time range and data sources used, and any claim you dropped or corrected while checking.
-- Never post or share the page anywhere; the user reviews it first.
+- **Link the page on its issue.** When the page is about an issue in the project's tracker (a review, a plan, an investigation for it), add the page's URL to that issue's links right after the first publish, so the user can find the page from the issue. Title the link by kind and date: "Review 2026-12-14", "Plan 2026-12-14", "Investigation 2026-12-14". In Linear, use the connector's `save_issue` with `links`. A page with a tab per issue (a story and its roots) is linked on the story and on each issue that has a tab. A republish keeps the URL, so link once: read the issue's links first and skip a URL that is already there. A new page (section 4) gets its own link; the old one stays. A page about no issue is linked nowhere.
+- Reply in the chat: the link, one line per section of the page, the issues you linked it on, the time range and data sources used, and any claim you dropped or corrected while checking.
+- Never post or share the page anywhere else; the user reviews it first. The link on the issue does not share the page: it stays private to the user.
 - If they say "redesign" or ask for a different format (deck → one-pager), start from scratch rather than restyling the old layout, and re-pull the metrics.

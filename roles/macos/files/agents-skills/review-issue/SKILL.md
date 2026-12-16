@@ -31,10 +31,12 @@ triggers:
 Review an issue and report every change Linear needs before
 `implement-issue`. Default: report only. Do not edit Linear, do not
 implement the product, unless the user explicitly asks to apply the report.
-The one exception is "Start" below.
+The one exception is the state of the issue: see "Start" and "Todo when
+ready" below.
 
-Typical order: this skill → the user answers the questions → apply (the
-user asks) → `implement-issue`, usually in a new, clean chat. That chat has
+Typical order: this skill (issue is Pending) → the user answers the
+questions → apply (the user asks; issue is Todo) → `implement-issue`,
+usually in a new, clean chat. That chat has
 only Linear, so everything it needs must be in Linear when this skill is
 done.
 
@@ -52,20 +54,42 @@ Use the claude.ai Linear connector for every Linear read and write.
 ## Start
 
 As soon as you have fetched the issue, and before you review anything, move
-it to Todo. This is the only Linear write the review makes without being
-asked. Todo means reviewed and ready to start; `implement-issue` moves it to
-In Progress.
+it to Pending. Pending means a review exists and the issue is not ready for
+`implement-issue` yet. Todo means ready for `implement-issue`, and nothing
+else: other people read the Todo column as "about to be done". This move and
+"Todo when ready" are the only Linear writes the review makes without being
+asked.
 
-- Move it only from Triage or a backlog-type state. Leave an issue that is
-  Todo or later (In Progress, In Review, Blocked, Done, Canceled) as it is.
+- Move it only from Triage, Backlog or a "ready for …" backlog state. Leave
+  an issue that is already Pending, that is held (for example
+  Dependency-held or Demand-held), or that is Todo or later (In Progress,
+  In Review, Blocked, Done, Canceled) as it is.
+- If the team has no Pending state, leave the state as it is and say so.
 - If it has no assignee, assign it to the user.
 - Story mode: move each root under the story, not the story itself
   (ways-of-working `LINEAR.md` "States": story states belong to their
   owner). In root mode, move the root and leave its sub-issues.
-- Inside agent-deck, when the issue is now Todo, run `agent-deck session
+- Inside agent-deck, when the issue is now Pending, run `agent-deck session
   annotate --self --hint ticket=<ISSUE-ID> --unset status`
   (`~/.claude/rules/agent-deck-status.md`).
 - Say in the chat reply which issues you moved.
+
+## Todo when ready
+
+Move the issue from Pending to Todo at the moment it is ready for
+`implement-issue`, and not before. There are two such moments:
+
+- **The review finds it ready as it is:** the verdict is ready, with no
+  actions and no questions. Move it when you write the verdict.
+- **After apply:** every action in the report is applied, every question is
+  answered and written into Linear, and the verdict is now ready (see
+  "Apply").
+
+A missing lane label does not hold the issue back (see "Ready"). An issue
+with an open action or an open question stays Pending. Story mode: decide
+per root; never move the story. Move only an issue that is Pending, and say
+in the chat reply which issues you moved to Todo. `implement-issue` moves it
+to In Progress.
 
 ## Project rules: reference, do not copy
 
@@ -391,7 +415,9 @@ publish the page again to the same URL.
 If the user then says to apply, update, or fix Linear: execute the
 report's Linear changes, with the user's answers to the questions written
 into the issues they affect. Still do not implement product code. Still do
-not run `implement-issue`.
+not run `implement-issue`. When nothing in the report is left open, move
+the issue to Todo ("Todo when ready"); if something is, leave it Pending and
+say what is left.
 
 Within ways-of-working's limits (`LINEAR.md` "What an agent creates"):
 

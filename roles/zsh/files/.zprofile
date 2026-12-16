@@ -1,5 +1,5 @@
 # The following lines were added by Docker Desktop to add commands to your PATH.
-[ -d "$HOME/.docker/bin" ] && export PATH="$PATH:$HOME/.docker/bin"
+export PATH="$PATH:/Users/siig/.docker/bin"
 # End of Docker Desktop section.
 
 #

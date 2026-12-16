@@ -14,12 +14,13 @@ accordion-padding = 32
 default-root-container-orientation = 'horizontal'
 gaps.inner.horizontal = 8
 gaps.inner.vertical = 8
-gaps.outer.left = 8
+# The ultrawide keeps a 1736px strip on the left for the Ghostty quick
+# terminal: 50% of the 3440px screen (1720px) plus the two 8px gaps.
+# The panel width lives in ghostty/config; tiled windows never sit under it.
+# quick-terminal.sh rewrites the 1736 to 8 while the terminal is hidden
+gaps.outer.left = [{ monitor.'LG ULTRAWIDE' = 1736 }, 8]
 gaps.outer.top = 0
-# The ultrawide keeps a 1100px strip on the right for the Ghostty quick
-# terminal (ghostty/config), so tiled windows never sit under it.
-# quick-terminal.sh rewrites the 1108 to 8 while the terminal is hidden
-gaps.outer.right = [{ monitor.'LG ULTRAWIDE' = 1108 }, 8]
+gaps.outer.right = 8
 gaps.outer.bottom = 8
 
 [workspace-to-monitor-force-assignment]
@@ -67,7 +68,7 @@ gaps.outer.bottom = 8
     r = ['exec-and-forget open -g hammerspoon://voice?cmd=hotkey-repeat', 'mode main']
     # agent-deck: switch to the highest-priority session waiting for you (local-bin/attention)
     n = ['exec-and-forget ~/.local/bin/attention next', 'mode main']
-    # Ghostty quick terminal in the ultrawide's right strip (gaps.outer.right)
+    # Ghostty quick terminal in the ultrawide's left strip (gaps.outer.left)
     q = ['exec-and-forget ~/.config/aerospace/scripts/quick-terminal.sh', 'mode main']
     # Show or hide it; hiding gives the strip back to the tiled windows
     w = ['exec-and-forget ~/.config/aerospace/scripts/quick-terminal.sh toggle', 'mode main']
@@ -127,9 +128,8 @@ if.app-name-regex-substring = '^GitHub$'
 run = ['move-node-to-workspace 5', 'exec-and-forget ~/.config/aerospace/scripts/github-layout.sh']
 
 # Claude artifacts web app (Edge PWA, also named "Claude", so match the app id
-# to leave the Claude desktop app alone): every window opens in workspace 7,
-# then the layout script pins the gallery left, puts the new window in the
-# middle and stacks the rest on the right
+# to leave the Claude desktop app alone): every window opens in workspace 7.
+# No automatic re-layout; run artifact-layout.sh by hand (service mode, a)
 [[on-window-detected]]
 if.app-id = 'com.microsoft.edgemac.app.fmpnliohjhemenmnlpbfagaolkdacoja'
-run = ['move-node-to-workspace 7', 'exec-and-forget ~/.config/aerospace/scripts/artifact-layout.sh new']
+run = ['move-node-to-workspace 7']

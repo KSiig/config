@@ -24,10 +24,10 @@ keybind = cmd+shift+v=paste_from_clipboard
 
 copy-on-select = true
 
-# Quick terminal pinned to the right of the main screen (the ultrawide);
-# AeroSpace reserves that strip with gaps.outer.right
-quick-terminal-position = right
-quick-terminal-size = 1092px
+# Quick terminal pinned to the left of the main screen (the ultrawide);
+# AeroSpace reserves that strip with gaps.outer.left
+quick-terminal-position = left
+quick-terminal-size = 1720px
 quick-terminal-screen = main
 quick-terminal-autohide = false
 # Toggled from AeroSpace workspace mode (F13, then q)
